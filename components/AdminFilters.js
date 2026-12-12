@@ -24,7 +24,7 @@ export default function AdminFilters({ action, sp, placeholder, hidden = {}, chi
         <input type="date" name="to" defaultValue={sp?.to || ''} />
       </div>
       <button className="btn" type="submit">{t('بحث')}</button>
-      {active ? <Link href={action + (hidden.status ? `?status=${hidden.status}` : '')} className="clear-link">{t('مسح')}</Link> : null}
+      {active ? <Link href={action + (Object.values(hidden).some(Boolean) ? '?' + new URLSearchParams(Object.fromEntries(Object.entries(hidden).filter(([, v]) => v))).toString() : '')} className="clear-link">{t('مسح')}</Link> : null}
     </form>
   );
 }

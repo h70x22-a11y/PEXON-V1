@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { requirePerm } from '@/lib/auth';
+import { can, requirePerm } from '@/lib/auth';
+import QuotePipeline from '@/components/QuotePipeline';
 import { getMessages } from '@/lib/db';
 import Flash from '@/components/Flash';
 import AdminFilters from '@/components/AdminFilters';
@@ -19,10 +20,12 @@ function formatDate(iso, locale = 'ar') {
 
 export default async function AdminQuotes({ searchParams }) {
   const { t, lang, locale, dir } = await adminT();
-  await requirePerm('quotes');
+  const session = await requirePerm('quotes');
+  const canW = can(session, 'quotes:write');
   const sp = await searchParams;
   const all = (await getMessages()).filter((m) => m.type === 'quote');
-  const status = String(sp?.status || '');
+  const view = sp?.view === 'list' ? 'list' : 'board';
+  const status = view === 'board' ? '' : String(sp?.status || '');
   const from = cleanDate(sp?.from);
   const to = cleanDate(sp?.to);
   const quotes = all.filter(
@@ -35,23 +38,51 @@ export default async function AdminQuotes({ searchParams }) {
 
   return (
     <>
-      <h1>{t('طلبات عروض الأسعار (')}{all.length})</h1>
+      <div className="quotes-head">
+        <h1>{t('طلبات عروض الأسعار (')}{all.length})</h1>
+        <div className="view-toggle" role="tablist">
+          <Link href="/admin/quotes" className={view === 'board' ? 'active' : ''} role="tab">{t('البايب لاين')}</Link>
+          <Link href="/admin/quotes?view=list" className={view === 'list' ? 'active' : ''} role="tab">{t('القائمة')}</Link>
+        </div>
+      </div>
       <Flash params={sp} okText={t('تم الحذف.')} />
 
+      {view === 'list' ? (
       <div className="status-tabs">
-        <Link href="/admin/quotes" className={!status ? 'active' : ''}>{t('الكل (')}{all.length})</Link>
+        <Link href="/admin/quotes?view=list" className={!status ? 'active' : ''}>{t('الكل (')}{all.length})</Link>
         {QUOTE_STATUSES.map((s) => (
-          <Link key={s.key} href={`/admin/quotes?status=${s.key}`} className={status === s.key ? 'active' : ''}>
+          <Link key={s.key} href={`/admin/quotes?view=list&status=${s.key}`} className={status === s.key ? 'active' : ''}>
             <i style={{ background: s.color }} /> {t(s.ar)} ({count(s.key)})
           </Link>
         ))}
       </div>
-
-      {all.length ? (
-        <AdminFilters action="/admin/quotes" sp={sp} hidden={{ status }} placeholder={t('رقم الطلب، اسم العميل، الشركة، أو رقم الجوال')} />
       ) : null}
 
-      {quotes.length ? (
+      {all.length ? (
+        <AdminFilters action="/admin/quotes" sp={sp} hidden={view === 'list' ? { status, view } : {}} placeholder={t('رقم الطلب، اسم العميل، الشركة، أو رقم الجوال')} />
+      ) : null}
+
+      {view === 'board' && all.length ? (
+        <>
+        <div className="quote-totals">
+          <div><span>{t('عدد الطلبات')}</span><strong>{quotes.length.toLocaleString('en')}</strong></div>
+          <div><span>{t('عدد المنتجات')}</span><strong>{quotes.reduce((n, m) => n + (m.items?.length || 0), 0).toLocaleString('en')}</strong></div>
+          <div><span>{t('مجموع الكميات')}</span><strong>{quotes.reduce((n, m) => n + totalQty(m.items), 0).toLocaleString('en')}</strong></div>
+        </div>
+        <QuotePipeline
+          key={quotes.map((q) => q.id + (q.status || '')).join(',')}
+          quotes={quotes.map((q) => ({ id: q.id, number: q.number || '', name: q.name || '', company: q.company || '', source: q.source || '', date: q.date, status: q.status || 'new', items: (q.items || []).map((it) => ({ qty: it.qty })) }))}
+          statuses={QUOTE_STATUSES.map((st) => ({ key: st.key, color: st.color, label: t(st.ar) }))}
+          canWrite={canW}
+          locale={locale}
+          labels={{
+            items: t('منتج'), qty: t('مجموع الكميات'), empty: t('اسحب طلب هنا'), quote: t('عرض'), whatsapp: t('واتساب'),
+            waCustomer: t('عميل عبر الواتساب'), moveTo: t('نقل إلى'), moved: t('تم نقل'), failed: t('ما قدرنا ننقل الطلب، حاول مرة ثانية.'),
+            collapse: t('تصغير'), expand: t('توسيع'),
+          }}
+        />
+        </>
+      ) : quotes.length ? (
         <>
         <div className="quote-totals">
           <div><span>{t('عدد الطلبات')}</span><strong>{quotes.length.toLocaleString('en')}</strong></div>

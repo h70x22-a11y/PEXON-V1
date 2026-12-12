@@ -733,6 +733,35 @@ export async function updateQuoteStatus(formData) {
   });
 }
 
+// نقل الطلب بين مراحل البايب لاين (سحب وإفلات) — بدون تحويل صفحة
+export async function moveQuoteStatus(id, status) {
+  const session = await requirePerm('quotes:write');
+  id = String(id || '').slice(0, 60);
+  status = String(status || '').slice(0, 20);
+  if (!QUOTE_STATUSES.some((st) => st.key === status)) return { ok: false, error: 'حالة غير صحيحة.' };
+  const quote = await getMessage(id);
+  if (!quote || quote.type !== 'quote') return { ok: false, error: 'الطلب غير موجود.' };
+  const from = quote.status || 'new';
+  if (from === status) return { ok: true };
+  quote.status = status;
+  quote.updatedBy = session?.name || '';
+  quote.updated = new Date().toISOString();
+  if (!quote.number) quote.number = await nextQuoteNumber();
+  await saveMessage(quote);
+  const ar = (k) => QUOTE_STATUSES.find((st) => st.key === k)?.ar || k;
+  await logActivity({
+    userId: session.id,
+    name: session.name,
+    section: 'quotes',
+    action: 'write',
+    what: `نقل الطلب ${quote.number} من «${ar(from)}» إلى «${ar(status)}»`,
+    ip: await clientIp(),
+  });
+  revalidatePath('/admin/quotes');
+  revalidatePath(`/admin/quotes/${id}`);
+  return { ok: true, number: quote.number };
+}
+
 export async function deleteQuoteAction(formData) {
   await run('/admin/quotes', async () => {
     const m = await getMessage(text(formData, 'id', 60));
