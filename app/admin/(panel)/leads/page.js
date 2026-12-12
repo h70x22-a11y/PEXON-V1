@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { can, requirePerm } from '@/lib/auth';
-import { getLeads, getCounter } from '@/lib/db';
+import { getLeads, getCounter, leadsEncrypted } from '@/lib/db';
 import Flash from '@/components/Flash';
 import LeadPipeline from '@/components/LeadPipeline';
 import { adminT } from '@/lib/adminLang';
-import { LEAD_STAGES, LEAD_TYPES, WA_DAILY_LIMIT, consentOf, followState, prettyPhone, riyadhDay, stageOf, typeOf } from '@/lib/leads';
+import { LEAD_STAGES, LEAD_TYPES, WA_DAILY_LIMIT, consentOf, followState, maskPhone, prettyPhone, riyadhDay, stageOf, typeOf } from '@/lib/leads';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +22,7 @@ export default async function LeadsPage({ searchParams }) {
   const { t } = await adminT();
   const session = await requirePerm('leads');
   const canW = can(session, 'leads:write');
+  const showPhone = session.owner ? prettyPhone : maskPhone;
   const sp = await searchParams;
   const view = ['list', 'today'].includes(sp?.view) ? sp.view : 'board';
   const today = riyadhDay();
@@ -72,6 +73,11 @@ export default async function LeadsPage({ searchParams }) {
       </div>
 
       <Flash params={sp} okText={t('تم الحفظ.')} />
+      {session.owner ? (
+        leadsEncrypted
+          ? <div className="lead-secure ok">🔒 {t('بيانات العملاء محفوظة مشفّرة (AES-256).')}</div>
+          : <div className="flash warn">⚠️ {t('التشفير غير مفعّل: أضف المتغير LEADS_KEY في Vercel قبل رفع البيانات.')}</div>
+      ) : null}
       {imported ? (
         <div className="flash ok">
           {t('تم استيراد')} <b>{Number(sp.imported).toLocaleString('en')}</b> {t('عميل.')}
@@ -122,8 +128,8 @@ export default async function LeadsPage({ searchParams }) {
         <LeadPipeline
           key={leads.map((l) => l.id + l.stage).join(',').length + ':' + leads.length}
           leads={leads.map((l) => ({
-            id: l.id, stage: l.stage || 'new', title: l.name || l.company || prettyPhone(l.phone), sub: l.name && l.company ? l.company : '',
-            typeLabel: t(typeOf(l.type).ar), city: l.city || '', consent: l.consent || 'unknown', phonePretty: prettyPhone(l.phone),
+            id: l.id, stage: l.stage || 'new', title: l.name || l.company || showPhone(l.phone), sub: l.name && l.company ? l.company : '',
+            typeLabel: t(typeOf(l.type).ar), city: l.city || '', consent: l.consent || 'unknown', phonePretty: showPhone(l.phone),
             follow: l.follow, next: l.follow ? l.nextFollowUp : '', updated: l.updated || '',
           }))}
           stages={LEAD_STAGES.map((s) => ({ key: s.key, color: s.color, label: t(s.ar) }))}
@@ -136,13 +142,13 @@ export default async function LeadsPage({ searchParams }) {
           }}
         />
       ) : (
-        <LeadTable rows={view === 'today' ? due : leads.sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 500)} t={t} empty={view === 'today' ? t('ما عندك متابعات مستحقة اليوم 👍') : t('لا يوجد عملاء مطابقين.')} agoFn={ago} total={view === 'list' ? leads.length : 0} />
+        <LeadTable showPhone={showPhone} rows={view === 'today' ? due : leads.sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 500)} t={t} empty={view === 'today' ? t('ما عندك متابعات مستحقة اليوم 👍') : t('لا يوجد عملاء مطابقين.')} agoFn={ago} total={view === 'list' ? leads.length : 0} />
       )}
     </>
   );
 }
 
-function LeadTable({ rows, t, empty, agoFn, total }) {
+function LeadTable({ rows, t, empty, agoFn, total, showPhone }) {
   if (!rows.length) return <p className="muted">{empty}</p>;
   return (
     <div className="table-wrap">
@@ -164,11 +170,11 @@ function LeadTable({ rows, t, empty, agoFn, total }) {
             return (
               <tr key={l.id}>
                 <td>
-                  <Link href={`/admin/leads/${l.id}`}>{l.name || l.company || prettyPhone(l.phone)}</Link>
+                  <Link href={`/admin/leads/${l.id}`}>{l.name || l.company || showPhone(l.phone)}</Link>
                   {l.name && l.company ? <div className="muted">{l.company}</div> : null}
                   {l.consent === 'no' ? <div style={{ color: c.color, fontSize: '0.8rem' }}>{t(c.ar)}</div> : null}
                 </td>
-                <td dir="ltr">{prettyPhone(l.phone)}</td>
+                <td dir="ltr">{showPhone(l.phone)}</td>
                 <td>{t(typeOf(l.type).ar)}{l.city ? <div className="muted">{l.city}</div> : null}</td>
                 <td><span className="status-pill" style={{ background: st.color }}>{t(st.ar)}</span></td>
                 <td>{l.nextFollowUp ? <span className={`lc-next ${l.follow}`}>{l.nextFollowUp}</span> : '—'}</td>

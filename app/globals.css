@@ -1111,3 +1111,5 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .tl-head b{color:var(--ink)}
 .tl-note{white-space:pre-wrap;margin-top:2px}
 .tl-system .tl-note{color:var(--muted);font-size:.88rem}
+
+.lead-secure{font-size:.85rem;color:#16803d;margin:0 0 10px}

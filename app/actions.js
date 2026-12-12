@@ -1165,7 +1165,7 @@ export async function createLead(formData) {
   const lead = { id: randomUUID(), ...f, owner: session.name, created: now, updated: now, activities: [] };
   pushAct(lead, leadActivity('system', 'أُضيف العميل', session.name));
   await saveLead(lead);
-  await leadLog(session, `إضافة عميل محتمل: ${lead.name || lead.company || lead.phone}`);
+  await leadLog(session, `إضافة عميل محتمل (${lead.id.slice(0, 6)})`);
   revalidatePath('/admin/leads');
   redirect(`/admin/leads/${lead.id}?ok=1`);
 }
@@ -1176,6 +1176,7 @@ export async function updateLead(formData) {
   const lead = await getLead(id);
   if (!lead) redirect('/admin/leads?error=' + encodeURIComponent('العميل غير موجود.'));
   const f = leadFields(formData);
+  if (!f.phone && text(formData, 'keepPhone', 2)) f.phone = lead.phone || '';
   if (f.phone && f.phone !== lead.phone) {
     const dup = await leadIdByPhone(f.phone);
     if (dup && dup !== id) redirect(`/admin/leads/${id}?error=` + encodeURIComponent('الرقم مسجّل لعميل ثاني.'));
@@ -1188,7 +1189,7 @@ export async function updateLead(formData) {
   Object.assign(lead, f, { updated: new Date().toISOString() });
   if (changes.length) pushAct(lead, leadActivity('system', changes.join('، '), session.name));
   await saveLead(lead, oldPhone);
-  await leadLog(session, `تعديل العميل المحتمل: ${lead.name || lead.company || lead.phone}`);
+  await leadLog(session, `تعديل عميل محتمل (${lead.id.slice(0, 6)})`);
   revalidatePath('/admin/leads');
   redirect(`/admin/leads/${id}?ok=1`);
 }
@@ -1198,7 +1199,7 @@ export async function deleteLead(formData) {
   const lead = await getLead(text(formData, 'id', 60));
   if (lead) {
     await deleteLeadRecord(lead);
-    await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'delete', what: `حذف العميل المحتمل: ${lead.name || lead.company || lead.phone}`, ip: await clientIp() });
+    await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'delete', what: `حذف عميل محتمل (${lead.id.slice(0, 6)})`, ip: await clientIp() });
   }
   revalidatePath('/admin/leads');
   redirect('/admin/leads?ok=1');
@@ -1226,7 +1227,7 @@ export async function importLeads(formData) {
   for (const r of rows) {
     const phone = normalizePhone(r.phone);
     if (!phone) { bad++; continue; }
-    if (existing[phone] || seen.has(phone)) { dup++; continue; }
+    if (existing.has(phone) || seen.has(phone)) { dup++; continue; }
     seen.add(phone);
     const type = LEAD_TYPES.some((x) => x.key === defType) ? defType : guessType(`${r.type || ''} ${r.company || ''}`);
     const lead = {

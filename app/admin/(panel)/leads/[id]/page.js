@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { can, requirePerm } from '@/lib/auth';
-import { getLead, getMessages, getCounter } from '@/lib/db';
+import { can, clientIp, requirePerm } from '@/lib/auth';
+import { getLead, getMessages, getCounter, logActivity } from '@/lib/db';
 import Flash from '@/components/Flash';
 import ConfirmButton from '@/components/ConfirmButton';
 import LeadFields from '@/components/LeadFields';
 import LeadActions from '@/components/LeadActions';
 import { updateLead, deleteLead } from '@/app/actions';
 import { adminT } from '@/lib/adminLang';
-import { ACTIVITY_TYPES, WA_DAILY_LIMIT, activityOf, consentOf, followState, normalizePhone, prettyPhone, riyadhDay, stageOf, typeOf, waLink, waTemplate } from '@/lib/leads';
+import { ACTIVITY_TYPES, WA_DAILY_LIMIT, activityOf, consentOf, followState, maskPhone, normalizePhone, prettyPhone, riyadhDay, stageOf, typeOf, waLink, waTemplate } from '@/lib/leads';
 import { statusOf } from '@/lib/quotes';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +27,16 @@ export default async function LeadPage({ params, searchParams }) {
   const today = riyadhDay();
   const [lead, msgs, waCount] = await Promise.all([getLead(id), getMessages(), getCounter(`lead-wa:${today}`)]);
   if (!lead) notFound();
+  const showPhone = session.owner ? prettyPhone : maskPhone;
+  // تسجيل مين فتح بطاقة العميل (للموظفين)
+  if (!session.owner) {
+    try { await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'read', what: `عرض بطاقة عميل محتمل (${lead.id.slice(0, 6)})`, ip: await clientIp() }); } catch {}
+  }
   const quotes = lead.phone ? msgs.filter((m) => m.type === 'quote' && normalizePhone(m.phone) === lead.phone) : [];
   const st = stageOf(lead.stage);
   const cs = consentOf(lead.consent);
   const follow = followState(lead, today);
-  const title = lead.name || lead.company || prettyPhone(lead.phone);
+  const title = lead.name || lead.company || showPhone(lead.phone);
   const sender = String(session.name || '').split(' ')[0];
 
   return (
@@ -54,7 +59,7 @@ export default async function LeadPage({ params, searchParams }) {
         <div>
           <div className="panel lead-info">
             <ul className="info-list">
-              <li><span>{t('الجوال:')}</span> <bdi dir="ltr">{prettyPhone(lead.phone) || '—'}</bdi></li>
+              <li><span>{t('الجوال:')}</span> <bdi dir="ltr">{showPhone(lead.phone) || '—'}</bdi></li>
               {lead.email ? <li><span>{t('البريد:')}</span> <a href={`mailto:${lead.email}`} dir="ltr">{lead.email}</a></li> : null}
               <li><span>{t('موعد المتابعة:')}</span> {lead.nextFollowUp || t('ما فيه')}</li>
               <li><span>{t('آخر تواصل:')}</span> {lead.lastContact ? when(lead.lastContact, locale) : t('ما تم تواصل')}</li>
@@ -126,7 +131,7 @@ export default async function LeadPage({ params, searchParams }) {
           <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('تعديل بيانات العميل')}</summary>
           <form action={updateLead} style={{ marginTop: 16 }}>
             <input type="hidden" name="id" value={lead.id} />
-            <LeadFields lead={lead} t={t} />
+            <LeadFields lead={lead} t={t} hidePhone={!session.owner} />
             <button className="btn" type="submit">{t('حفظ التعديلات')}</button>
           </form>
         </details>

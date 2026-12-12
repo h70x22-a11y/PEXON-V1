@@ -1,7 +1,7 @@
-import { CONSENT, LEAD_STAGES, LEAD_TYPES, prettyPhone } from '@/lib/leads';
+import { CONSENT, LEAD_STAGES, LEAD_TYPES, maskPhone, prettyPhone } from '@/lib/leads';
 
 // حقول بطاقة العميل المحتمل (للإضافة والتعديل)
-export default function LeadFields({ lead = {}, t }) {
+export default function LeadFields({ lead = {}, t, hidePhone = false }) {
   return (
     <>
       <div className="form-grid">
@@ -15,7 +15,15 @@ export default function LeadFields({ lead = {}, t }) {
         </div>
         <div className="field">
           <label htmlFor="lf-phone">{t('رقم الجوال')}</label>
-          <input id="lf-phone" name="phone" dir="ltr" defaultValue={lead.phone ? prettyPhone(lead.phone) : ''} maxLength={40} placeholder="05XXXXXXXX" />
+          {hidePhone && lead.phone ? (
+            <>
+              <input id="lf-phone" name="phone" dir="ltr" defaultValue="" maxLength={40} placeholder={maskPhone(lead.phone)} />
+              <input type="hidden" name="keepPhone" value="1" />
+              <small>{t('اتركه فاضي عشان يبقى الرقم الحالي.')}</small>
+            </>
+          ) : (
+            <input id="lf-phone" name="phone" dir="ltr" defaultValue={lead.phone ? prettyPhone(lead.phone) : ''} maxLength={40} placeholder="05XXXXXXXX" />
+          )}
         </div>
         <div className="field">
           <label htmlFor="lf-email">{t('البريد الإلكتروني')}</label>
