@@ -37,7 +37,6 @@ export default async function LeadPage({ params, searchParams }) {
   const cs = consentOf(lead.consent);
   const follow = followState(lead, today);
   const title = lead.name || lead.company || showPhone(lead.phone);
-  const sender = String(session.name || '').split(' ')[0];
 
   return (
     <>
@@ -72,7 +71,7 @@ export default async function LeadPage({ params, searchParams }) {
           {canW ? (
             <LeadActions
               lead={{ id: lead.id, consent: lead.consent || 'unknown', nextFollowUp: lead.nextFollowUp || '' }}
-              waUrl={lead.phone ? waLink(lead.phone, waTemplate(lead, sender)) : ''}
+              waUrl={lead.phone ? waLink(lead.phone, waTemplate(lead)) : ''}
               callUrl={lead.phone ? `tel:+${lead.phone}` : ''}
               waCount={waCount}
               waLimit={WA_DAILY_LIMIT}
