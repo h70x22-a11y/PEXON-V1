@@ -1,19 +1,65 @@
 import Link from 'next/link';
-import { requirePerm } from '@/lib/auth';
+import { can, requirePerm } from '@/lib/auth';
+import { getLeads } from '@/lib/db';
+import ConfirmButton from '@/components/ConfirmButton';
 import Flash from '@/components/Flash';
-import { importLeads } from '@/app/actions';
+import { importLeads, deleteLeadBatch } from '@/app/actions';
 import { adminT } from '@/lib/adminLang';
 import { LEAD_TYPES } from '@/lib/leads';
 
 export default async function ImportLeads({ searchParams }) {
   const { t } = await adminT();
-  await requirePerm('leads:write');
+  const session = await requirePerm('leads:write');
+  const canD = can(session, 'leads:delete');
   const sp = await searchParams;
+  // دفعات الاستيراد السابقة (الأحدث أول)
+  const all = await getLeads();
+  const groups = new Map();
+  for (const l of all) {
+    const imp = (l.activities || []).find((a) => a.type === 'system' && String(a.note || '').startsWith('استيراد'));
+    if (!imp && !l.batch) continue;
+    const key = l.batch || `t:${l.created}`;
+    const g = groups.get(key) || { key, at: l.created, count: 0, note: imp?.note || 'استيراد', by: imp?.by || l.owner || '', touched: 0 };
+    g.count++;
+    if ((l.activities || []).length > 1) g.touched++;
+    groups.set(key, g);
+  }
+  const batches = [...groups.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 15);
+  const when = (iso) => { try { return new Date(iso).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' }); } catch { return iso; } };
   return (
     <>
       <div className="crumbs"><Link href="/admin/leads">{t('العملاء المحتملين')}</Link> / {t('استيراد')}</div>
       <h1>{t('استيراد العملاء المحتملين')}</h1>
       <Flash params={sp} />
+      {sp?.deleted !== undefined ? <div className="flash ok">{t('تم حذف')} {Number(sp.deleted).toLocaleString('en')} {t('عميل من الدفعة.')}</div> : null}
+
+      {batches.length ? (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <h2>{t('آخر عمليات الاستيراد')}</h2>
+          <div className="table-wrap">
+            <table className="quote-table">
+              <thead><tr><th>{t('التاريخ')}</th><th>{t('الدفعة')}</th><th>{t('عدد العملاء')}</th><th></th></tr></thead>
+              <tbody>
+                {batches.map((b, i) => (
+                  <tr key={b.key}>
+                    <td>{when(b.at)}{i === 0 ? <span className="status-pill" style={{ background: '#37b6ff', marginInlineStart: 6 }}>{t('الأحدث')}</span> : null}</td>
+                    <td>{b.note}{b.by ? <div className="muted">{b.by}</div> : null}</td>
+                    <td><b>{b.count.toLocaleString('en')}</b>{b.touched ? <div className="muted" style={{ fontSize: '0.8rem' }}>{b.touched} {t('منهم عليهم تحديثات')}</div> : null}</td>
+                    <td>
+                      {canD ? (
+                        <form action={deleteLeadBatch}>
+                          <input type="hidden" name="batch" value={b.key} />
+                          <ConfirmButton message={`${t('حذف')} ${b.count} ${t('عميل من هذي الدفعة نهائياً؟')}`}>{t('حذف الدفعة')}</ConfirmButton>
+                        </form>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
 
       <div className="panel" style={{ marginBottom: 18 }}>
         <h2>{t('أسهل طريقة: نسخ ولصق من Excel')}</h2>

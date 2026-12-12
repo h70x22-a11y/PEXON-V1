@@ -1223,6 +1223,7 @@ export async function importLeads(formData) {
   const seen = new Set();
   let dup = 0, bad = 0;
   const now = new Date().toISOString();
+  const batch = randomUUID().slice(0, 8);
   const out = [];
   for (const r of rows) {
     const phone = normalizePhone(r.phone);
@@ -1244,6 +1245,7 @@ export async function importLeads(formData) {
       nextFollowUp: '',
       notes: String(r.notes || '').slice(0, 3000),
       owner: session.name,
+      batch,
       created: now,
       updated: now,
       activities: [leadActivity('system', `استيراد${source ? ` (${source})` : ''}`, session.name)],
@@ -1320,4 +1322,18 @@ async function linkLeadToQuote(phoneRaw, number) {
   if (stageIndex(lead.stage) < stageIndex('quote') || lead.stage === 'lost') lead.stage = 'quote';
   lead.updated = new Date().toISOString();
   await saveLead(lead);
+}
+
+// حذف دفعة استيراد كاملة (مثلاً لو الملف فيه أغلاط)
+export async function deleteLeadBatch(formData) {
+  const session = await requirePerm('leads:delete');
+  const key = text(formData, 'batch', 60);
+  if (!key) redirect('/admin/leads/import');
+  const all = await getLeads();
+  const isImport = (l) => (l.activities || []).some((a) => a.type === 'system' && String(a.note || '').startsWith('استيراد'));
+  const list = all.filter((l) => (l.batch ? l.batch === key : `t:${l.created}` === key && isImport(l)));
+  for (const l of list) await deleteLeadRecord(l);
+  await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'delete', what: `حذف دفعة استيراد (${list.length} عميل)`, ip: await clientIp() });
+  revalidatePath('/admin/leads');
+  redirect(`/admin/leads/import?deleted=${list.length}`);
 }
