@@ -55,7 +55,15 @@ import {
   saveCategories,
   saveProducts,
   saveSettings,
+  getLeads,
+  getLead,
+  saveLead,
+  saveLeadsBulk,
+  deleteLeadRecord,
+  leadIdByPhone,
+  leadPhoneMap,
 } from '@/lib/db';
+import { LEAD_STAGES, LEAD_TYPES, CONSENT, ACTIVITY_TYPES, WA_DAILY_LIMIT, normalizePhone, parseLeadRows, guessType, riyadhDay as leadDay, stageIndex } from '@/lib/leads';
 
 // رابط يبدأ بـ http/https فقط، وإلا يُتجاهل
 const link = (formData, key) => {
@@ -85,6 +93,7 @@ async function addMessageAndNotify(message) {
 // الصلاحية المطلوبة تؤخذ من المسار: /admin/<الصلاحية>/...
 const SECTION_AR = {
   quotes: 'طلبات عروض الأسعار',
+  leads: 'العملاء المحتملين',
   messages: 'الرسائل',
   vendors: 'الموردين',
   products: 'المنتجات',
@@ -845,6 +854,7 @@ export async function submitQuote(input) {
       items,
       date: new Date().toISOString(),
     });
+    try { await linkLeadToQuote(phone, number); } catch {}
   } catch {
     return { error: 'failed' };
   }
@@ -1107,4 +1117,206 @@ export async function createWhatsappQuote(input) {
   } catch {
     return { error: 'failed' };
   }
+}
+
+
+// ======================= العملاء المحتملين =======================
+const LEAD_ACT_MAX = 200;
+const okKey = (list, v, d) => (list.some((x) => x.key === v) ? v : d);
+const cleanDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+
+function leadActivity(type, note, by) {
+  return { id: randomUUID().slice(0, 8), type, note: String(note || '').slice(0, 2000), by: by || '', at: new Date().toISOString() };
+}
+function pushAct(lead, act) {
+  lead.activities = [act, ...(lead.activities || [])].slice(0, LEAD_ACT_MAX);
+  if (['call', 'whatsapp', 'email', 'meeting'].includes(act.type)) lead.lastContact = act.at;
+}
+
+function leadFields(formData) {
+  return {
+    name: text(formData, 'name', 100),
+    company: text(formData, 'company', 150),
+    phone: normalizePhone(text(formData, 'phone', 40)),
+    email: text(formData, 'email', 120),
+    city: text(formData, 'city', 60),
+    type: okKey(LEAD_TYPES, text(formData, 'type', 20), 'contractor'),
+    source: text(formData, 'source', 100),
+    consent: okKey(CONSENT, text(formData, 'consent', 10), 'unknown'),
+    stage: okKey(LEAD_STAGES, text(formData, 'stage', 20), 'new'),
+    nextFollowUp: cleanDay(text(formData, 'nextFollowUp', 10)),
+    notes: text(formData, 'notes', 3000),
+  };
+}
+
+async function leadLog(session, what) {
+  await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'write', what, ip: await clientIp() });
+}
+
+export async function createLead(formData) {
+  const session = await requirePerm('leads:write');
+  const f = leadFields(formData);
+  if (!f.phone && !f.name && !f.company) redirect('/admin/leads/new?error=' + encodeURIComponent('اكتب الاسم أو الشركة ورقم الجوال.'));
+  if (f.phone) {
+    const dup = await leadIdByPhone(f.phone);
+    if (dup) redirect(`/admin/leads/${dup}?error=` + encodeURIComponent('الرقم موجود قبل، هذا العميل.'));
+  }
+  const now = new Date().toISOString();
+  const lead = { id: randomUUID(), ...f, owner: session.name, created: now, updated: now, activities: [] };
+  pushAct(lead, leadActivity('system', 'أُضيف العميل', session.name));
+  await saveLead(lead);
+  await leadLog(session, `إضافة عميل محتمل: ${lead.name || lead.company || lead.phone}`);
+  revalidatePath('/admin/leads');
+  redirect(`/admin/leads/${lead.id}?ok=1`);
+}
+
+export async function updateLead(formData) {
+  const session = await requirePerm('leads:write');
+  const id = text(formData, 'id', 60);
+  const lead = await getLead(id);
+  if (!lead) redirect('/admin/leads?error=' + encodeURIComponent('العميل غير موجود.'));
+  const f = leadFields(formData);
+  if (f.phone && f.phone !== lead.phone) {
+    const dup = await leadIdByPhone(f.phone);
+    if (dup && dup !== id) redirect(`/admin/leads/${id}?error=` + encodeURIComponent('الرقم مسجّل لعميل ثاني.'));
+  }
+  const oldPhone = lead.phone;
+  const changes = [];
+  if (f.stage !== lead.stage) changes.push(`المرحلة: ${LEAD_STAGES.find((x) => x.key === f.stage)?.ar}`);
+  if (f.consent !== lead.consent) changes.push(`الموافقة: ${CONSENT.find((x) => x.key === f.consent)?.ar}`);
+  if (f.nextFollowUp !== (lead.nextFollowUp || '')) changes.push(f.nextFollowUp ? `موعد المتابعة: ${f.nextFollowUp}` : 'إلغاء موعد المتابعة');
+  Object.assign(lead, f, { updated: new Date().toISOString() });
+  if (changes.length) pushAct(lead, leadActivity('system', changes.join('، '), session.name));
+  await saveLead(lead, oldPhone);
+  await leadLog(session, `تعديل العميل المحتمل: ${lead.name || lead.company || lead.phone}`);
+  revalidatePath('/admin/leads');
+  redirect(`/admin/leads/${id}?ok=1`);
+}
+
+export async function deleteLead(formData) {
+  const session = await requirePerm('leads:delete');
+  const lead = await getLead(text(formData, 'id', 60));
+  if (lead) {
+    await deleteLeadRecord(lead);
+    await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'delete', what: `حذف العميل المحتمل: ${lead.name || lead.company || lead.phone}`, ip: await clientIp() });
+  }
+  revalidatePath('/admin/leads');
+  redirect('/admin/leads?ok=1');
+}
+
+// استيراد من Excel (لصق) أو ملف CSV
+export async function importLeads(formData) {
+  const session = await requirePerm('leads:write');
+  let raw = String(formData.get('rows') || '');
+  const file = formData.get('file');
+  if (file && typeof file !== 'string' && file.size) {
+    if (file.size > 5 * 1024 * 1024) redirect('/admin/leads/import?error=' + encodeURIComponent('الملف أكبر من 5 ميقا.'));
+    raw = (raw ? raw + '\n' : '') + (await file.text());
+  }
+  const rows = parseLeadRows(raw).slice(0, 10000);
+  if (!rows.length) redirect('/admin/leads/import?error=' + encodeURIComponent('ما لقينا بيانات. الصق الأعمدة من Excel أو ارفع ملف CSV.'));
+  const defType = text(formData, 'type', 20);
+  const source = text(formData, 'source', 100);
+  const city = text(formData, 'city', 60);
+  const existing = await leadPhoneMap();
+  const seen = new Set();
+  let dup = 0, bad = 0;
+  const now = new Date().toISOString();
+  const out = [];
+  for (const r of rows) {
+    const phone = normalizePhone(r.phone);
+    if (!phone) { bad++; continue; }
+    if (existing[phone] || seen.has(phone)) { dup++; continue; }
+    seen.add(phone);
+    const type = LEAD_TYPES.some((x) => x.key === defType) ? defType : guessType(`${r.type || ''} ${r.company || ''}`);
+    const lead = {
+      id: randomUUID(),
+      name: String(r.name || '').slice(0, 100),
+      company: String(r.company || '').slice(0, 150),
+      phone,
+      email: String(r.email || '').slice(0, 120),
+      city: String(r.city || city || '').slice(0, 60),
+      type,
+      source,
+      consent: 'unknown',
+      stage: 'new',
+      nextFollowUp: '',
+      notes: String(r.notes || '').slice(0, 3000),
+      owner: session.name,
+      created: now,
+      updated: now,
+      activities: [leadActivity('system', `استيراد${source ? ` (${source})` : ''}`, session.name)],
+    };
+    out.push(lead);
+  }
+  if (out.length) await saveLeadsBulk(out);
+  await leadLog(session, `استيراد ${out.length} عميل محتمل${dup ? ` (${dup} مكرر)` : ''}`);
+  revalidatePath('/admin/leads');
+  redirect(`/admin/leads?imported=${out.length}&dup=${dup}&bad=${bad}`);
+}
+
+// نقل بين المراحل من البايب لاين (بدون تحويل صفحة)
+export async function moveLeadStage(id, stage) {
+  const session = await requirePerm('leads:write');
+  if (!LEAD_STAGES.some((s) => s.key === stage)) return { ok: false, error: 'bad' };
+  const lead = await getLead(String(id || '').slice(0, 60));
+  if (!lead) return { ok: false, error: 'missing' };
+  if (lead.stage === stage) return { ok: true };
+  const from = lead.stage;
+  lead.stage = stage;
+  lead.updated = new Date().toISOString();
+  pushAct(lead, leadActivity('system', `نقل من «${LEAD_STAGES.find((x) => x.key === from)?.ar}» إلى «${LEAD_STAGES.find((x) => x.key === stage)?.ar}»`, session.name));
+  await saveLead(lead);
+  revalidatePath('/admin/leads');
+  return { ok: true };
+}
+
+// تسجيل تواصل أو ملاحظة + موعد المتابعة القادم
+export async function addLeadActivity(input) {
+  const session = await requirePerm('leads:write');
+  const d = input && typeof input === 'object' ? input : {};
+  const lead = await getLead(String(d.id || '').slice(0, 60));
+  if (!lead) return { ok: false, error: 'missing' };
+  const type = ACTIVITY_TYPES.some((x) => x.key === d.type) && d.type !== 'system' ? d.type : 'note';
+  const note = String(d.note || '').trim().slice(0, 2000);
+  if (!note && type === 'note' && d.next === undefined) return { ok: false, error: 'empty' };
+  if (type !== 'note' || note) pushAct(lead, leadActivity(type, note, session.name));
+  if (d.next !== undefined) lead.nextFollowUp = cleanDay(d.next);
+  if (['call', 'whatsapp', 'email', 'meeting'].includes(type) && lead.stage === 'new') lead.stage = 'contacted';
+  if (d.consent && CONSENT.some((x) => x.key === d.consent)) lead.consent = d.consent;
+  lead.updated = new Date().toISOString();
+  await saveLead(lead);
+  revalidatePath(`/admin/leads/${lead.id}`);
+  revalidatePath('/admin/leads');
+  return { ok: true, lead };
+}
+
+// يُسجَّل لما يضغط زر الواتساب: عداد يومي لحماية الرقم
+export async function logLeadWhatsapp(id) {
+  const session = await requirePerm('leads:write');
+  const lead = await getLead(String(id || '').slice(0, 60));
+  if (!lead) return { ok: false };
+  if (lead.consent === 'no') return { ok: false, error: 'optout' };
+  const key = `lead-wa:${leadDay()}`;
+  const count = await hitCounter(key, 2 * 86400);
+  pushAct(lead, leadActivity('whatsapp', 'فتح محادثة واتساب', session.name));
+  if (lead.stage === 'new') lead.stage = 'contacted';
+  lead.updated = new Date().toISOString();
+  await saveLead(lead);
+  revalidatePath('/admin/leads');
+  return { ok: true, count, limit: WA_DAILY_LIMIT };
+}
+
+// لما يطلب عميل محتمل عرض سعر من الموقع بنفس رقمه: ننقله لمرحلة "طلب عرض سعر"
+async function linkLeadToQuote(phoneRaw, number) {
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) return;
+  const id = await leadIdByPhone(phone);
+  if (!id) return;
+  const lead = await getLead(id);
+  if (!lead) return;
+  pushAct(lead, leadActivity('system', `طلب عرض سعر من الموقع ${number || ''}`.trim(), 'الموقع'));
+  if (stageIndex(lead.stage) < stageIndex('quote') || lead.stage === 'lost') lead.stage = 'quote';
+  lead.updated = new Date().toISOString();
+  await saveLead(lead);
 }

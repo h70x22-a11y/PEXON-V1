@@ -5,7 +5,7 @@ import { can, requireAdmin } from '@/lib/auth';
 import { blobReady, dbReady, getAvatar, getChatUnread, getNavUse, getMessages, getNotSold, getResetRequests, getSearchProgress } from '@/lib/db';
 import { AdminLangProvider, AdminLangToggle } from '@/components/AdminLang';
 import AdminTopbar from '@/components/AdminTopbar';
-import { TbChartPie, TbMessages, TbFileDollar, TbInbox, TbBriefcase, TbPackage, TbLayoutGrid, TbChartBar, TbChartLine, TbSettings, TbHistory, TbCloudUpload, TbUserShield, TbCode, TbWorld, TbTrendingUp } from 'react-icons/tb';
+import { TbChartPie, TbMessages, TbFileDollar, TbInbox, TbBriefcase, TbPackage, TbLayoutGrid, TbChartBar, TbChartLine, TbSettings, TbHistory, TbCloudUpload, TbUserShield, TbCode, TbWorld, TbTrendingUp, TbAddressBook } from 'react-icons/tb';
 import { adminT } from '@/lib/adminLang';
 import NavTracker from '@/components/NavTracker';
 
@@ -46,6 +46,7 @@ export default async function AdminLayout({ children }) {
   const NAV = [
     { key: 'home', href: '/admin', Icon: TbChartPie, label: 'نظرة عامة', ok: true },
     { key: 'quotes', href: '/admin/quotes', Icon: TbFileDollar, label: 'طلبات عروض الأسعار', ok: show('quotes'), dot: 'quotes' },
+    { key: 'leads', href: '/admin/leads', Icon: TbAddressBook, label: 'العملاء المحتملين', ok: show('leads') },
     { key: 'inbox', href: '/admin/inbox', Icon: TbMessages, label: 'المحادثات', ok: true, dot: 'inbox' },
     { key: 'messages', href: '/admin/messages', Icon: TbInbox, label: 'الرسائل', ok: show('messages'), dot: 'messages' },
     { key: 'products', href: '/admin/products', Icon: TbPackage, label: 'المنتجات', ok: show('products') },
