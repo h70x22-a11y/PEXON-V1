@@ -68,7 +68,7 @@ export default async function ImportLeads({ searchParams }) {
           <li>{t('انسخها (Ctrl + C) والصقها في المربع تحت (Ctrl + V).')}</li>
           <li>{t('اضغط استيراد. النظام يتعرف على الأعمدة، ويحوّل الأرقام لصيغة 966، ويتجاهل المكرر والأرقام الغلط.')}</li>
         </ol>
-        <p className="muted" style={{ marginBottom: 0 }}>{t('العناوين المفهومة: الاسم، الشركة، الجوال، الإيميل، المدينة، النوع، ملاحظات (بالعربي أو الإنجليزي). لو ما فيه عناوين، يلقى عمود الرقم تلقائياً.')}</p>
+        <p className="muted" style={{ marginBottom: 0 }}>{t('العناوين المفهومة (عربي أو إنجليزي): Company Name / الشركة، City / المدينة، Contact / Phone / الجوال، Name / الاسم، Email، Notes. لو عمود الأرقام اسمه غير معروف، النظام يلقاه تلقائياً من البيانات.')}</p>
       </div>
 
       <form action={importLeads} className="panel">
@@ -77,9 +77,9 @@ export default async function ImportLeads({ searchParams }) {
           <textarea id="li-rows" name="rows" rows={10} dir="auto" placeholder={'الاسم\tالشركة\tالجوال\tالمدينة\nم. أحمد\tشركة البناء المتقدم\t0501234567\tالرياض'} />
         </div>
         <div className="field">
-          <label htmlFor="li-file">{t('أو ارفع ملف CSV')}</label>
-          <input id="li-file" type="file" name="file" accept=".csv,.txt,text/csv" />
-          <small>{t('من Excel: ملف ← حفظ باسم ← CSV UTF-8.')}</small>
+          <label htmlFor="li-file">{t('أو ارفع ملف Excel أو CSV')}</label>
+          <input id="li-file" type="file" name="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          <small>{t('يقبل ملفات Excel (.xlsx) و CSV مباشرة، ويقرأ أول ورقة في الملف.')}</small>
         </div>
         <div className="form-grid">
           <div className="field">

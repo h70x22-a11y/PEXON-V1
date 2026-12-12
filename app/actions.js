@@ -1211,8 +1211,21 @@ export async function importLeads(formData) {
   let raw = String(formData.get('rows') || '');
   const file = formData.get('file');
   if (file && typeof file !== 'string' && file.size) {
-    if (file.size > 5 * 1024 * 1024) redirect('/admin/leads/import?error=' + encodeURIComponent('الملف أكبر من 5 ميقا.'));
-    raw = (raw ? raw + '\n' : '') + (await file.text());
+    if (file.size > 10 * 1024 * 1024) redirect('/admin/leads/import?error=' + encodeURIComponent('الملف أكبر من 10 ميقا.'));
+    let fileText = '';
+    if (/\.xlsx$/i.test(file.name || '')) {
+      try {
+        const { xlsxToText } = await import('@/lib/xlsx');
+        fileText = xlsxToText(Buffer.from(await file.arrayBuffer()));
+      } catch {
+        redirect('/admin/leads/import?error=' + encodeURIComponent('ما قدرنا نقرأ ملف Excel. احفظه كـ CSV أو انسخ الأعمدة والصقها.'));
+      }
+    } else if (/\.xls$/i.test(file.name || '')) {
+      redirect('/admin/leads/import?error=' + encodeURIComponent('صيغة xls القديمة غير مدعومة. احفظ الملف بصيغة xlsx أو CSV.'));
+    } else {
+      fileText = await file.text();
+    }
+    raw = (raw ? raw + '\n' : '') + fileText;
   }
   const rows = parseLeadRows(raw).slice(0, 10000);
   if (!rows.length) redirect('/admin/leads/import?error=' + encodeURIComponent('ما لقينا بيانات. الصق الأعمدة من Excel أو ارفع ملف CSV.'));
