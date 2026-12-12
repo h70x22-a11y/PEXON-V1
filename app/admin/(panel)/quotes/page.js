@@ -7,6 +7,8 @@ import { cleanDate, inRange, matchesRecord } from '@/lib/adminFilters';
 import { QUOTE_STATUSES, statusOf } from '@/lib/quotes';
 import { adminT } from '@/lib/adminLang';
 
+const totalQty = (items) => (items || []).reduce((n, it) => n + (Number(it.qty) || 0), 0);
+
 function formatDate(iso, locale = 'ar') {
   try {
     return new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'Asia/Riyadh' });
@@ -50,6 +52,12 @@ export default async function AdminQuotes({ searchParams }) {
       ) : null}
 
       {quotes.length ? (
+        <>
+        <div className="quote-totals">
+          <div><span>{t('عدد الطلبات')}</span><strong>{quotes.length.toLocaleString('en')}</strong></div>
+          <div><span>{t('عدد المنتجات')}</span><strong>{quotes.reduce((n, m) => n + (m.items?.length || 0), 0).toLocaleString('en')}</strong></div>
+          <div><span>{t('مجموع الكميات')}</span><strong>{quotes.reduce((n, m) => n + totalQty(m.items), 0).toLocaleString('en')}</strong></div>
+        </div>
         <div className="table-wrap">
           <table className="quote-table quotes-list">
             <thead>
@@ -58,6 +66,7 @@ export default async function AdminQuotes({ searchParams }) {
                 <th>{t('التاريخ')}</th>
                 <th>{t('العميل')}</th>
                 <th>{t('عدد المنتجات')}</th>
+                <th>{t('مجموع الكميات')}</th>
                 <th>{t('الحالة')}</th>
               </tr>
             </thead>
@@ -74,6 +83,7 @@ export default async function AdminQuotes({ searchParams }) {
                       {m.company ? <div className="muted">{m.company}</div> : null}
                     </td>
                     <td>{m.items?.length || 0}</td>
+                    <td><strong>{totalQty(m.items).toLocaleString('en')}</strong></td>
                     <td><span className="status-pill" style={{ background: st.color }}>{t(st.ar)}</span></td>
                   </tr>
                 );
@@ -81,6 +91,7 @@ export default async function AdminQuotes({ searchParams }) {
             </tbody>
           </table>
         </div>
+        </>
       ) : (
         <p className="muted">{all.length ? t('لا توجد طلبات مطابقة.') : t('لا توجد طلبات عروض أسعار حتى الآن. تظهر هنا الطلبات المرسلة من سلة الموقع.')}</p>
       )}

@@ -1017,3 +1017,10 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 28px; }
 .pager a { min-width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; }
 .pager a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* quotes totals */
+.quote-totals{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.quote-totals>div{flex:1 1 160px;background:var(--card,#fff);border:1px solid var(--line,#e5e8ec);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.quote-totals span{font-size:.85rem;color:var(--muted,#6b7580)}
+.quote-totals strong{font-size:1.45rem;line-height:1.1}
+.quote-total-row td{border-top:2px solid var(--line,#d9dee4);font-weight:600;background:rgba(56,182,255,.06)}

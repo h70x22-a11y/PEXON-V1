@@ -105,6 +105,12 @@ export default async function AdminQuote({ params, searchParams }) {
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr className="quote-total-row">
+                <td colSpan={4}>{t('المجموع')} <span className="muted">({q.items?.length || 0} {t('منتج')})</span></td>
+                <td><strong>{(q.items || []).reduce((n, it) => n + (Number(it.qty) || 0), 0).toLocaleString('en')}</strong></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
