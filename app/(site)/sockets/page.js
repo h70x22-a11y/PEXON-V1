@@ -34,7 +34,7 @@ const C = {
   ar: {
     title: 'أفياش كهرباء',
     h1: 'أفياش وفيش كهرباء في الرياض',
-    seo: 'أفياش وفيش كهرباء في الرياض | فيش 13 أمبير، USB، خارجي، صناعي',
+    seo: 'أفياش وفيش كهرباء ليجراند في الرياض | 13 أمبير، USB، خارجي، صناعي – PEXON',
     meta: 'تشكيلة أفياش كهرباء ليجراند في الرياض: فيش 13 أمبير مفرد ومجوز، أفياش مع USB، أفياش خارجية مقاومة للماء، أفياش صناعية، ومخارج داتا وتلفون. اطلب عرض سعر مع توصيل مجاني داخل الرياض.',
     lead: 'كل أنواع الأفياش في مكان واحد: الفيش المنزلي 13 أمبير، والفيش مع منفذ شحن USB، والأفياش الخارجية والصناعية والأرضية، ومخارج الداتا والتلفون. كلها أصلية من ليجراند، مع توصيل سريع ومجاني داخل الرياض.',
     std: 'الفيش المنزلي المعتمد في السعودية هو فيش 13 أمبير بثلاث فتحات مستطيلة، لأن المواصفة السعودية SASO 2203 مبنية على المواصفة البريطانية BS 1363.',
@@ -59,7 +59,7 @@ const C = {
   },
   en: {
     title: 'Electrical Sockets',
-    seo: 'Electrical Sockets in Riyadh | 13A, USB, Outdoor, Industrial',
+    seo: 'Power Sockets & Socket Outlets in Riyadh | Legrand 13A, USB, Outdoor – PEXON',
     meta: 'Legrand electrical sockets in Riyadh: 13A single and double sockets, USB sockets, weatherproof outdoor sockets, industrial sockets, and data and telephone outlets. Request a quote with free delivery within Riyadh.',
     lead: 'Every type of socket in one place: 13A household sockets, sockets with USB charging, outdoor, industrial and floor sockets, and data and telephone outlets. All genuine Legrand, with fast, free delivery within Riyadh.',
     std: 'The household socket used in Saudi Arabia is the 13A three-pin type, because the Saudi standard SASO 2203 is based on the British standard BS 1363.',

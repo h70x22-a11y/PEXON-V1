@@ -13,10 +13,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const raw = articleBySlug((await params).slug);
   if (!raw) return {};
-  const a = localize(raw, await getLang());
+  const lang = await getLang();
+  const a = localize(raw, lang);
+  const src = lang === 'en' ? raw.en || {} : raw;
   return {
-    title: a.title,
-    description: a.description,
+    title: src.seo ? { absolute: src.seo } : a.title,
+    description: src.meta || a.description,
     alternates: await langAlternates(`/blog/${a.slug}`),
     openGraph: { type: 'article', title: a.title, description: a.description, url: `/blog/${a.slug}` },
   };

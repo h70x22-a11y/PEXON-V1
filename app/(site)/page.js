@@ -39,6 +39,7 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: s.siteName,
+    alternateName: 'بيكسون',
     legalName: s.legalNameEn || s.legalName || undefined,
     url: SITE_URL,
     logo: `${SITE_URL}/icon.png`,
@@ -52,9 +53,19 @@ export default async function HomePage() {
     sameAs: ['instagram', 'x', 'tiktok', 'snapchat', 'facebook', 'youtube', 'linkedin'].map((k) => s[k]).filter(Boolean),
   };
 
+  const website = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'PEXON',
+    alternateName: ['بيكسون', 'PEXON بيكسون'],
+    url: SITE_URL,
+    inLanguage: ['ar', 'en'],
+  };
+
   return (
     <>
       <JsonLd data={org} />
+      <JsonLd data={website} />
       <section className="hero">
         <div className="container">
           {pick(s, 'tagline', lang) ? <span className="tag">{pick(s, 'tagline', lang)}</span> : null}
