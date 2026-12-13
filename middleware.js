@@ -19,9 +19,9 @@ export async function middleware(request) {
   }
   const catalogUrl = await getCatalogUrl();
   if (catalogUrl && isOwnBlob(catalogUrl) && new URL(catalogUrl).pathname.toLowerCase().endsWith('.pdf')) {
-    const res = NextResponse.rewrite(new URL(catalogUrl));
-    res.headers.set('Content-Type', 'application/pdf');
-    res.headers.set('X-Content-Type-Options', 'nosniff');
+    // تحويل مباشر لملف التخزين: التمرير (rewrite) كان يخلي الكاش يحفظ جزء من الملف (206) ويعطيه للكل فيطلع الملف خربان
+    const res = NextResponse.redirect(new URL(catalogUrl), 307);
+    res.headers.set('Cache-Control', 'no-store');
     return res;
   }
   return NextResponse.redirect(new URL('/products', request.url));
