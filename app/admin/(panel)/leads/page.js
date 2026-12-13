@@ -69,6 +69,11 @@ export default async function LeadsPage({ searchParams }) {
           </div>
           {canW ? <Link href="/admin/leads/new" className="btn small">{t('+ عميل جديد')}</Link> : null}
           {canW ? <Link href="/admin/leads/import" className="btn small ghost">{t('استيراد من Excel')}</Link> : null}
+          {session.owner ? (
+            <a href={`/api/admin/leads-vcf${qs({}).replace('/admin/leads', '')}`} className="btn small ghost" title={t('ملف جهات اتصال للجوال، بنفس الفلتر الحالي')}>
+              {t('📇 تصدير جهات اتصال')}
+            </a>
+          ) : null}
         </div>
       </div>
 
