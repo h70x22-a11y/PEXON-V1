@@ -19,7 +19,9 @@ async function serve(request, method) {
   h.set('Content-Type', 'application/pdf');
   h.set('Content-Disposition', 'inline; filename="PEXON_Product_Catalog_2026.pdf"');
   h.set('X-Content-Type-Options', 'nosniff');
-  h.set('Cache-Control', 'no-store');
+  // الملف الكامل يحفظه متصفح العميل يوم (private: ما ينحفظ في كاش Vercel)، فالفتح الثاني فوري.
+  // الأجزاء (206) ما تنحفظ أبداً.
+  h.set('Cache-Control', up.status === 200 ? 'private, max-age=86400' : 'no-store');
   h.set('Accept-Ranges', 'bytes');
   for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) {
     const v = up.headers.get(k);
