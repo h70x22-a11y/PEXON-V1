@@ -72,7 +72,7 @@
 - [x] مايكروسوفت 365: pexon.sa موثّق، MX/SPF/autodiscover، الإيميلات الأساسية @pexon.sa والقديمة aliases
 - [x] إيميل الموقع وفيسبوك/انستقرام/واتساب = info@pexon.sa
 - [x] الكتالوج: 701 رابط + الصفحة الأخيرة على pexon.sa، ومرتّب للعرض السريع (بانتظار رفعه من لوحة التحكم)
-- [ ] Search Console: إضافة pexon.sa + Change of Address + sitemap
+- [x] Search Console: sc-domain:pexon.sa موثّق (TXT)، Change of Address فعّال، sitemap مرسلة، حساب الخدمة مضاف
 - [ ] DKIM لـ pexon.sa
 - [ ] جعل pexon.sa الدومين الافتراضي في Microsoft 365
-- [ ] توثيق ميتا للنشاط التجاري
+- [x] توثيق ميتا للنشاط التجاري: انرفع 14 ديسمبر (Pexon Line Company، سجل تجاري + عنوان وطني، كود info@pexon.sa) بانتظار المراجعة ~يومين عمل
