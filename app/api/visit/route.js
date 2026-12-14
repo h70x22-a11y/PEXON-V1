@@ -29,7 +29,7 @@ function classify(ref, utm) {
   } catch {
     return 'direct';
   }
-  if (!host || /(^|\.)powercore\.sa$|vercel\.app$/.test(host)) return 'direct';
+  if (!host || /(^|\.)(powercore|pexon)\.sa$|vercel\.app$/.test(host)) return 'direct';
   if (/maps\.google|google\.[a-z.]+$/.test(host) && /maps/.test(ref)) return 'maps';
   if (/google\./.test(host)) return 'google';
   if (/bing\.|duckduckgo|yahoo|yandex/.test(host)) return 'search-other';

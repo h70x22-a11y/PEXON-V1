@@ -94,7 +94,7 @@ export default function InstallApp({ lang = 'ar' }) {
           <button type="button" className="app-install-close" onClick={() => setOpen('')} aria-label={t.done}><TbX /></button>
           {elsewhere ? (
             <p className="app-install-link">
-              {t.otherDevice} <bdi dir="ltr">powercore.sa/admin</bdi>
+              {t.otherDevice} <bdi dir="ltr">pexon.sa/admin</bdi>
             </p>
           ) : null}
           <ol>

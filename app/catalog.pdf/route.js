@@ -1,7 +1,7 @@
 import { getCatalogUrl } from '@/lib/catalogUrl';
 import { isOwnBlob } from '@/lib/blobHost';
 
-// يعرض الكتالوج على رابط الموقع نفسه (powercore.sa/catalog.pdf) ويبقى العنوان كما هو.
+// يعرض الكتالوج على رابط الموقع نفسه (pexon.sa/catalog.pdf) ويبقى العنوان كما هو.
 // كل طلب يجيب الملف من مخزننا مباشرة، وممنوع الكاش (no-store) عشان ما ينحفظ جزء من الملف ويطلع خربان.
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';

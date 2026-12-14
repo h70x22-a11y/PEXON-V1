@@ -85,7 +85,7 @@ export default async function QuoteDoc({ params }) {
 
         <footer className="qdoc-foot">
           <span>{s.siteName || 'PEXON'}</span>
-          <span dir="ltr">powercore.sa</span>
+          <span dir="ltr">pexon.sa</span>
           {s.phone ? <span dir="ltr">{s.phone}</span> : null}
           {s.email ? <span dir="ltr">{s.email}</span> : null}
         </footer>

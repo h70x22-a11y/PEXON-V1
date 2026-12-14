@@ -158,7 +158,7 @@ export default async function VisitsPage({ searchParams }) {
         <p className="muted">{t('استخدم الرابط الخاص بكل منصة بدل رابط الموقع العادي، عشان تعرف بالضبط من وين جاء الزائر. كلها تفتح الصفحة الرئيسية.')}</p>
         <div className="tlinks">
           {TRACK_LINKS.map((l) => {
-            const url = `https://powercore.sa/go/${l.key}`;
+            const url = `https://pexon.sa/go/${l.key}`;
             const n = (stats.sources.find(([k]) => k === l.key) || [])[1] || 0;
             return (
               <div className="tlink" key={l.key}>

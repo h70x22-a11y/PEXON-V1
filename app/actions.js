@@ -1113,7 +1113,7 @@ export async function createWhatsappQuote(input) {
     } catch {}
     const token = randomBytes(16).toString('base64url');
     await addMessageAndNotify({ id: randomUUID(), type: 'quote', number, status: 'new', source: 'whatsapp', token, name: '', phone: '', items, date: new Date().toISOString() });
-    return { ok: true, number, url: `https://powercore.sa/q/${token}` };
+    return { ok: true, number, url: `https://pexon.sa/q/${token}` };
   } catch {
     return { error: 'failed' };
   }
