@@ -30,7 +30,8 @@ export async function generateMetadata() {
     twitter: { card: 'summary_large_image', title: name, description, images: ['/og.png'] },
     verification: {
       ...(s.googleVerification ? { google: s.googleVerification } : {}),
-      ...(s.metaVerification ? { other: { 'facebook-domain-verification': s.metaVerification } } : {}),
+      // يقبل أكثر من كود (مفصولة بفاصلة أو مسافة)، لأن كل دومين في ميتا له كود خاص (powercore.sa و pexon.sa)
+      ...(s.metaVerification ? { other: { 'facebook-domain-verification': String(s.metaVerification).split(/[\s,]+/).filter(Boolean) } } : {}),
     },
   };
 }

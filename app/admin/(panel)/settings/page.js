@@ -131,7 +131,7 @@ export default async function AdminSettings({ searchParams }) {
         </div>
         <div className="field">
           <label>{t('رمز التحقق من النطاق في Meta (فيسبوك وانستقرام)')}</label>
-          <input type="text" name="metaVerification" defaultValue={s.metaVerification} maxLength={300} dir="ltr" placeholder='facebook-domain-verification' />
+          <input type="text" name="metaVerification" defaultValue={s.metaVerification} maxLength={300} dir="ltr" placeholder="facebook-domain-verification (أكثر من كود: افصل بفاصلة)" />
           <small>{t('من Meta Business: الإعدادات ← النطاقات ← طريقة meta-tag. الصق الوسم كامل أو قيمة content فقط.')}</small>
         </div>
         <div className="field">
