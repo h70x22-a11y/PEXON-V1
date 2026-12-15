@@ -877,7 +877,7 @@ export async function submitVendor(formData) {
   const lastName = text(formData, 'lastName', 60);
   const email = text(formData, 'email', 120);
   const cr = text(formData, 'cr', 30);
-  const activity = text(formData, 'activity', 40);
+  const activity = text(formData, 'activity', 120);
   let ok = Boolean(
     formData.get('consent') === 'yes' &&
     company && firstName && lastName && cr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
