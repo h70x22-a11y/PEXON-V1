@@ -23,6 +23,22 @@ export default async function HomePage() {
   const tr = t(lang);
   const featured = products.filter((p) => p.featured).slice(0, 8);
   const countOf = (id) => products.filter((p) => p.categoryId === id).length;
+  // تنوّع في الصفحة الرئيسية: قسم واحد من كل نوع بدل أول 4 أقسام (كانت كلها مفاتيح)
+  const HOME_CATS = [
+    'ph-legrand-mallia-senses', // مفاتيح وأفياش
+    'ph-legrand-floor-boxs', // علب أرضية
+    'ph-industrial-socket', // أفياش صناعية
+    'ph-pvc-conduits', // مواسير
+    'ph-cables-wires', // كيابل وأسلاك
+    'ph-earthing-ysystem', // التأريض
+    'ph-ge-general-electric', // مفاتيح فصل
+    'ph-3m', // وصلات وعوازل
+  ];
+  const picked = HOME_CATS.map((id) => categories.find((c) => c.id === id)).filter(Boolean);
+  const homeCategories = (picked.length >= 4
+    ? [...picked, ...categories.filter((c) => !HOME_CATS.includes(c.id))]
+    : categories
+  ).slice(0, 8);
   const lines = (value) => String(value || '').split('\n').map((l) => l.trim()).filter(Boolean);
   const values = lines(pick(s, 'values', lang)).map((l) => {
     const [title, ...rest] = l.split('|');
@@ -84,11 +100,11 @@ export default async function HomePage() {
             <h2>{tr.categories}</h2>
           </div>
           <div className="grid cats-4">
-            {categories.slice(0, 4).map((c) => (
+            {homeCategories.map((c) => (
               <CategoryCard key={c.id} category={c} count={countOf(c.id)} lang={lang} />
             ))}
           </div>
-          {categories.length > 4 ? (
+          {categories.length > homeCategories.length ? (
             <div style={{ textAlign: 'center', marginTop: 28 }}>
               <Link href="/products" className="btn">{tr.allCategories(categories.length)}</Link>
             </div>
