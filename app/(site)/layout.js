@@ -86,7 +86,14 @@ export default async function SiteLayout({ children }) {
             <div>© {new Date().getFullYear()} {s.siteName}. {tr.rights}</div>
             {s.legalName || s.crNumber || s.vatNumber ? (
               <div className="legal">
-                {(lang === 'en' ? s.legalNameEn : s.legalName) || s.legalName ? <span>{(lang === 'en' ? s.legalNameEn : s.legalName) || s.legalName}</span> : null}
+                {/* الاسم القانوني بالعربي والإنجليزي (ميتا تطابق الاسم الإنجليزي حق السجل التجاري مع الموقع) */}
+                {s.legalName || s.legalNameEn ? (
+                  <span>
+                    {lang === 'en'
+                      ? s.legalNameEn || s.legalName
+                      : [s.legalName, s.legalNameEn].filter(Boolean).map((n, i) => (i ? <bdi key={i} dir="ltr"> ({n})</bdi> : <bdi key={i}>{n}</bdi>))}
+                  </span>
+                ) : null}
                 {s.crNumber ? <span>{tr.crLabel}: <bdi>{s.crNumber}</bdi></span> : null}
                 {s.vatNumber ? <span>{tr.vatLabel}: <bdi>{s.vatNumber}</bdi></span> : null}
               </div>
