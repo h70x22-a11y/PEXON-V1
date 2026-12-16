@@ -17,6 +17,8 @@ const nextConfig = {
       { source: '/:path*', headers: securityHeaders },
       // لوحة التحكم ما تنحفظ في ذاكرة المتصفح المؤقتة ولا تظهر في محركات البحث
       { source: '/admin/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      // نافذة ميتا لربط واتساب تحتاج تتواصل مع الصفحة اللي فتحتها
+      { source: '/admin/whatsapp', headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' }] },
     ];
   },
   experimental: {
