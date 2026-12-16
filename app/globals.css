@@ -1113,3 +1113,7 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .tl-system .tl-note{color:var(--muted);font-size:.88rem}
 
 .lead-secure{font-size:.85rem;color:#16803d;margin:0 0 10px}
+/* شريط الكوكيز: زر الموافقة بعرض كامل، و"لا شكراً" رابط واضح تحته */
+.consent-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+.consent-actions .btn { width: 100%; justify-content: center; padding: 10px 22px; }
+.consent-no { align-self: center; font-size: 0.82rem; padding: 4px 8px; }
