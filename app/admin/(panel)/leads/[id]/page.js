@@ -1,3 +1,4 @@
+import SourceTag from '@/components/SourceTag';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { can, clientIp, requirePerm } from '@/lib/auth';
@@ -62,7 +63,7 @@ export default async function LeadPage({ params, searchParams }) {
               {lead.email ? <li><span>{t('البريد:')}</span> <a href={`mailto:${lead.email}`} dir="ltr">{lead.email}</a></li> : null}
               <li><span>{t('موعد المتابعة:')}</span> {lead.nextFollowUp || t('ما فيه')}</li>
               <li><span>{t('آخر تواصل:')}</span> {lead.lastContact ? when(lead.lastContact, locale) : t('ما تم تواصل')}</li>
-              {lead.source ? <li><span>{t('مصدر الرقم:')}</span> {lead.source}</li> : null}
+              {lead.source ? <li><span>{t('مصدر الداتا:')}</span> <Link href={`/admin/leads?view=list&src=${encodeURIComponent(lead.source)}`}><SourceTag source={lead.source} /></Link></li> : null}
               <li><span>{t('أُضيف:')}</span> {when(lead.created, locale)}{lead.owner ? ` · ${lead.owner}` : ''}</li>
             </ul>
             {lead.notes ? <div className="flash warn" style={{ marginBottom: 0 }}>{lead.notes}</div> : null}

@@ -3,8 +3,10 @@ import { can, requirePerm } from '@/lib/auth';
 import { getLeads, getCounter, leadsEncrypted } from '@/lib/db';
 import Flash from '@/components/Flash';
 import LeadPipeline from '@/components/LeadPipeline';
+import SourceTag from '@/components/SourceTag';
+import { relabelLeadSource } from '@/app/actions';
 import { adminT } from '@/lib/adminLang';
-import { LEAD_STAGES, LEAD_TYPES, WA_DAILY_LIMIT, consentOf, followState, maskPhone, prettyPhone, riyadhDay, stageOf, typeOf } from '@/lib/leads';
+import { LEAD_SOURCES, LEAD_STAGES, LEAD_TYPES, WA_DAILY_LIMIT, consentOf, followState, maskPhone, prettyPhone, riyadhDay, stageOf, typeOf } from '@/lib/leads';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,12 +33,16 @@ export default async function LeadsPage({ searchParams }) {
   const q = norm(sp?.q || '');
   const type = String(sp?.type || '');
   const city = String(sp?.city || '');
+  const src = String(sp?.src || '');
   const leads = all
-    .filter((l) => (!type || l.type === type) && (!city || l.city === city))
+    .filter((l) => (!type || l.type === type) && (!city || l.city === city) && (!src || (src === '__none' ? !l.source : l.source === src)))
     .filter((l) => !q || norm([l.name, l.company, l.phone, l.email, l.city, l.notes, l.source].join(' ')).includes(q))
     .map((l) => ({ ...l, follow: followState(l, today) }));
 
   const cities = [...new Set(all.map((l) => l.city).filter(Boolean))].sort();
+  const srcCount = {};
+  for (const l of all) srcCount[l.source || ''] = (srcCount[l.source || ''] || 0) + 1;
+  const sources = Object.keys(srcCount).filter(Boolean).sort((a, b) => srcCount[b] - srcCount[a]);
   const weekAgo = Date.now() - 7 * 86400000;
   const count = (fn) => leads.filter(fn).length;
   const due = leads.filter((l) => l.follow === 'overdue' || l.follow === 'today')
@@ -51,7 +57,7 @@ export default async function LeadsPage({ searchParams }) {
   ];
   const qs = (extra) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ q: sp?.q, type, city, ...extra })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ q: sp?.q, type, city, src, ...extra })) if (v) p.set(k, v);
     const s = p.toString();
     return `/admin/leads${s ? `?${s}` : ''}`;
   };
@@ -118,8 +124,15 @@ export default async function LeadsPage({ searchParams }) {
               {cities.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           ) : null}
+          {sources.length ? (
+            <select name="src" defaultValue={src}>
+              <option value="">{t('كل مصادر الداتا')}</option>
+              {sources.map((x) => <option key={x} value={x}>{x} ({srcCount[x].toLocaleString('en')})</option>)}
+              {srcCount[''] ? <option value="__none">{t('بدون مصدر')} ({srcCount[''].toLocaleString('en')})</option> : null}
+            </select>
+          ) : null}
           <button className="btn small" type="submit">{t('بحث')}</button>
-          {q || type || city ? <Link href={view === 'board' ? '/admin/leads' : `/admin/leads?view=${view}`} className="clear-link">{t('مسح')}</Link> : null}
+          {q || type || city || src ? <Link href={view === 'board' ? '/admin/leads' : `/admin/leads?view=${view}`} className="clear-link">{t('مسح')}</Link> : null}
         </form>
       ) : null}
 
@@ -135,7 +148,7 @@ export default async function LeadsPage({ searchParams }) {
           leads={leads.map((l) => ({
             id: l.id, stage: l.stage || 'new', title: l.name || l.company || showPhone(l.phone), sub: l.name && l.company ? l.company : '',
             typeLabel: t(typeOf(l.type).ar), city: l.city || '', consent: l.consent || 'unknown', phonePretty: showPhone(l.phone),
-            follow: l.follow, next: l.follow ? l.nextFollowUp : '', updated: l.updated || '',
+            follow: l.follow, next: l.follow ? l.nextFollowUp : '', updated: l.updated || '', source: l.source || '',
           }))}
           stages={LEAD_STAGES.map((s) => ({ key: s.key, color: s.color, label: t(s.ar) }))}
           canWrite={canW}
@@ -149,6 +162,22 @@ export default async function LeadsPage({ searchParams }) {
       ) : (
         <LeadTable showPhone={showPhone} rows={view === 'today' ? due : leads.sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 500)} t={t} empty={view === 'today' ? t('ما عندك متابعات مستحقة اليوم 👍') : t('لا يوجد عملاء مطابقين.')} agoFn={ago} total={view === 'list' ? leads.length : 0} />
       )}
+
+      {session.owner && sources.length + (srcCount[''] ? 1 : 0) > 0 ? (
+        <details className="panel" style={{ marginTop: 16 }}>
+          <summary>{t('تغيير اسم مصدر الداتا (لكل العملاء دفعة وحدة)')}</summary>
+          <form action={relabelLeadSource} className="lead-filters" style={{ marginTop: 10 }}>
+            <select name="from" required defaultValue="">
+              <option value="" disabled>{t('المصدر الحالي')}</option>
+              {sources.map((x) => <option key={x} value={x}>{x} ({srcCount[x].toLocaleString('en')})</option>)}
+              {srcCount[''] ? <option value="__none">{t('بدون مصدر')} ({srcCount[''].toLocaleString('en')})</option> : null}
+            </select>
+            <input name="to" list="lead-sources-r" required maxLength={100} placeholder={t('الاسم الجديد، مثال: داتا بيوت')} />
+            <datalist id="lead-sources-r">{LEAD_SOURCES.map((x) => <option key={x} value={x} />)}</datalist>
+            <button className="btn small" type="submit">{t('تغيير')}</button>
+          </form>
+        </details>
+      ) : null}
     </>
   );
 }
@@ -163,6 +192,7 @@ function LeadTable({ rows, t, empty, agoFn, total, showPhone }) {
             <th>{t('العميل')}</th>
             <th>{t('الجوال')}</th>
             <th>{t('النوع')}</th>
+            <th>{t('المصدر')}</th>
             <th>{t('المرحلة')}</th>
             <th>{t('المتابعة')}</th>
             <th>{t('آخر تواصل')}</th>
@@ -181,6 +211,7 @@ function LeadTable({ rows, t, empty, agoFn, total, showPhone }) {
                 </td>
                 <td dir="ltr">{showPhone(l.phone)}</td>
                 <td>{t(typeOf(l.type).ar)}{l.city ? <div className="muted">{l.city}</div> : null}</td>
+                <td>{l.source ? <SourceTag source={l.source} /> : '—'}</td>
                 <td><span className="status-pill" style={{ background: st.color }}>{t(st.ar)}</span></td>
                 <td>{l.nextFollowUp ? <span className={`lc-next ${l.follow}`}>{l.nextFollowUp}</span> : '—'}</td>
                 <td>{agoFn(l.lastContact, t)}</td>

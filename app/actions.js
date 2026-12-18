@@ -1272,6 +1272,27 @@ export async function importLeads(formData) {
   redirect(`/admin/leads?imported=${out.length}&dup=${dup}&bad=${bad}`);
 }
 
+// تغيير اسم مصدر الداتا لكل العملاء اللي عندهم نفس المصدر (للمالك فقط)
+export async function relabelLeadSource(formData) {
+  const session = await requirePerm('leads:write');
+  if (!session.owner) redirect('/admin/leads?error=' + encodeURIComponent('هذي الخاصية للمالك فقط.'));
+  const from = text(formData, 'from', 100);
+  const to = text(formData, 'to', 100);
+  if (!from || !to) redirect('/admin/leads?error=' + encodeURIComponent('اختر المصدر الحالي واكتب الاسم الجديد.'));
+  const all = await getLeads();
+  const hit = all.filter((l) => (from === '__none' ? !l.source : l.source === from));
+  const now = new Date().toISOString();
+  for (const l of hit) {
+    l.source = to;
+    l.updated = now;
+    pushAct(l, leadActivity('system', `مصدر الداتا: ${to}`, session.name));
+  }
+  if (hit.length) await saveLeadsBulk(hit);
+  await leadLog(session, `تغيير مصدر ${hit.length} عميل إلى «${to}»`);
+  revalidatePath('/admin/leads');
+  redirect(`/admin/leads?view=list&src=${encodeURIComponent(to)}&ok=1`);
+}
+
 // نقل بين المراحل من البايب لاين (بدون تحويل صفحة)
 export async function moveLeadStage(id, stage) {
   const session = await requirePerm('leads:write');

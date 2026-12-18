@@ -17,10 +17,11 @@ export async function GET(request) {
   const q = norm(sp.get('q') || '');
   const type = sp.get('type') || '';
   const city = sp.get('city') || '';
+  const src = sp.get('src') || '';
   const stage = sp.get('stage') || '';
 
   const leads = (await getLeads())
-    .filter((l) => (!type || l.type === type) && (!city || l.city === city) && (!stage || l.stage === stage))
+    .filter((l) => (!type || l.type === type) && (!city || l.city === city) && (!stage || l.stage === stage) && (!src || (src === '__none' ? !l.source : l.source === src)))
     .filter((l) => !q || norm([l.name, l.company, l.phone, l.email, l.city, l.notes, l.source].join(' ')).includes(q))
     .filter((l) => normalizePhone(l.phone));
 

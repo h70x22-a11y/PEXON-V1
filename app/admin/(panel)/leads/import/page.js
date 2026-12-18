@@ -5,7 +5,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import Flash from '@/components/Flash';
 import { importLeads, deleteLeadBatch } from '@/app/actions';
 import { adminT } from '@/lib/adminLang';
-import { LEAD_TYPES } from '@/lib/leads';
+import { LEAD_TYPES, LEAD_SOURCES } from '@/lib/leads';
 
 export default async function ImportLeads({ searchParams }) {
   const { t } = await adminT();
@@ -94,8 +94,9 @@ export default async function ImportLeads({ searchParams }) {
             <input id="li-city" name="city" placeholder={t('الرياض')} maxLength={60} />
           </div>
           <div className="field">
-            <label htmlFor="li-source">{t('مصدر الأرقام')}</label>
-            <input id="li-source" name="source" placeholder={t('مثال: معرض البناء، قائمة عملاء سابقين')} maxLength={100} />
+            <label htmlFor="li-source">{t('مصدر الداتا')}</label>
+            <input id="li-source" name="source" list="lead-sources" placeholder={t('مثال: داتا جوجل ماب')} maxLength={100} />
+            <datalist id="lead-sources">{LEAD_SOURCES.map((x) => <option key={x} value={x} />)}</datalist>
           </div>
         </div>
         <button className="btn" type="submit">{t('استيراد')}</button>

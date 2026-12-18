@@ -1,4 +1,4 @@
-import { CONSENT, LEAD_STAGES, LEAD_TYPES, maskPhone, prettyPhone } from '@/lib/leads';
+import { CONSENT, LEAD_SOURCES, LEAD_STAGES, LEAD_TYPES, maskPhone, prettyPhone } from '@/lib/leads';
 
 // حقول بطاقة العميل المحتمل (للإضافة والتعديل)
 export default function LeadFields({ lead = {}, t, hidePhone = false }) {
@@ -42,8 +42,9 @@ export default function LeadFields({ lead = {}, t, hidePhone = false }) {
           <input id="lf-city" name="city" defaultValue={lead.city || ''} maxLength={60} placeholder={t('الرياض')} />
         </div>
         <div className="field">
-          <label htmlFor="lf-source">{t('مصدر الرقم')}</label>
-          <input id="lf-source" name="source" defaultValue={lead.source || ''} maxLength={100} placeholder={t('مثال: معرض البناء 2026، عميل سابق، توصية')} />
+          <label htmlFor="lf-source">{t('مصدر الداتا')}</label>
+          <input id="lf-source" name="source" list="lead-sources" defaultValue={lead.source || ''} maxLength={100} placeholder={t('مثال: داتا جوجل ماب، داتا بيوت')} />
+          <datalist id="lead-sources">{LEAD_SOURCES.map((x) => <option key={x} value={x} />)}</datalist>
         </div>
       </div>
       <div className="form-grid">

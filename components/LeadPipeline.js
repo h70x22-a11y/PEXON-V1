@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
+import SourceTag from '@/components/SourceTag';
 import { moveLeadStage } from '@/app/actions';
 
 const PAGE = 40;
@@ -100,6 +101,7 @@ export default function LeadPipeline({ leads, stages, labels, canWrite, today })
                         <div className="lc-tags">
                           <span>{l.typeLabel}</span>
                           {l.city ? <span>{l.city}</span> : null}
+                          {l.source ? <span><SourceTag source={l.source} iconOnly /></span> : null}
                           {l.consent === 'yes' ? <span className="ok">{labels.consentYes}</span> : l.consent === 'no' ? <span className="no">{labels.consentNo}</span> : null}
                         </div>
                         <div className="pc-foot">
