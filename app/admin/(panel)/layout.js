@@ -2,7 +2,7 @@ import PushPrompt from '@/components/PushPrompt';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { can, requireAdmin } from '@/lib/auth';
-import { blobReady, dbReady, getAvatar, getChatUnread, getNavUse, getMessages, getNotSold, getResetRequests, getSearchProgress } from '@/lib/db';
+import { blobReady, dbReady, kvGet, getAvatar, getChatUnread, getNavUse, getMessages, getNotSold, getResetRequests, getSearchProgress } from '@/lib/db';
 import { AdminLangProvider, AdminLangToggle } from '@/components/AdminLang';
 import AdminTopbar from '@/components/AdminTopbar';
 import { TbChartPie, TbMessages, TbFileDollar, TbInbox, TbBriefcase, TbPackage, TbLayoutGrid, TbChartBar, TbChartLine, TbSettings, TbHistory, TbCloudUpload, TbUserShield, TbCode, TbWorld, TbTrendingUp, TbAddressBook } from 'react-icons/tb';
@@ -23,19 +23,21 @@ export default async function AdminLayout({ children }) {
   const avatar = await getAvatar(session.id);
 
   // نقطة سماوية جنب القسم اللي فيه شي يحتاج معالجة، وتختفي بعد المعالجة
-  const [msgs, prog, notSold, resets, chats, navUse] = await Promise.all([
+  const [msgs, prog, notSold, resets, chats, navUse, vendorsSeen] = await Promise.all([
     getMessages(),
     show('searches') ? getSearchProgress() : null,
     show('searches') ? getNotSold() : {},
     can(session, 'users:write') ? getResetRequests() : [],
     getChatUnread(session.id),
     getNavUse(session.id),
+    show('vendors') ? kvGet(`seen:vendors:${session.id}`, '') : '',
   ]);
   const approved = new Set(Object.entries(notSold).filter(([, v]) => v.status === 'approved').map(([k]) => k));
   const pending = {
     quotes: show('quotes') && msgs.some((m) => m.type === 'quote' && (m.status || 'new') === 'new'),
     messages: show('messages') && msgs.some((m) => (m.type !== 'quote' && m.type !== 'vendor' && !m.handled) || (m.type === 'datarequest' && !['done', 'rejected'].includes(m.status))),
-    vendors: show('vendors') && msgs.some((m) => m.type === 'vendor' && !m.handled),
+    // الموردين: النقطة تطلع لما يسجل مورد جديد بعد آخر مرة فتح فيها الشخص الصفحة
+    vendors: show('vendors') && msgs.some((m) => m.type === 'vendor' && String(m.date || '') > String(vendorsSeen || '')),
     searches:
       show('searches') &&
       (Object.keys(prog?.missing || {}).some((k) => !approved.has(k)) || (session.owner && Object.values(notSold).some((v) => v.status === 'pending'))),

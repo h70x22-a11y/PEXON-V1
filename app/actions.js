@@ -62,6 +62,7 @@ import {
   deleteLeadRecord,
   leadIdByPhone,
   leadPhoneMap,
+  kvSet,
 } from '@/lib/db';
 import { LEAD_STAGES, LEAD_TYPES, CONSENT, ACTIVITY_TYPES, WA_DAILY_LIMIT, normalizePhone, parseLeadRows, guessType, riyadhDay as leadDay, stageIndex } from '@/lib/leads';
 
@@ -1349,4 +1350,11 @@ export async function deleteLeadBatch(formData) {
   await logActivity({ userId: session.id, name: session.name, section: 'leads', action: 'delete', what: `حذف دفعة استيراد (${list.length} عميل)`, ip: await clientIp() });
   revalidatePath('/admin/leads');
   redirect(`/admin/leads/import?deleted=${list.length}`);
+}
+
+// صفحة الموردين: تسجيل إن الشخص شاف الموردين الجدد (عشان تختفي النقطة)
+export async function markVendorsSeenAction() {
+  const session = await requirePerm('vendors');
+  await kvSet(`seen:vendors:${session.id}`, new Date().toISOString());
+  return true;
 }

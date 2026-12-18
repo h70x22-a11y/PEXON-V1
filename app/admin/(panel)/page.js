@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { FiFileText, FiMessageSquare, FiTruck, FiBox, FiSearch, FiArrowLeft, FiArrowRight, FiEye } from 'react-icons/fi';
 import { can, requireAdmin } from '@/lib/auth';
-import { getCategories, getMessages, getProducts, getResetRequests, getSearchStats, getNotSold, getVisitStats } from '@/lib/db';
+import { getCategories, getMessages, getProducts, getResetRequests, getSearchStats, getNotSold, getVisitStats, kvGet } from '@/lib/db';
 import { adminT } from '@/lib/adminLang';
 import { QUOTE_STATUSES, statusOf } from '@/lib/quotes';
 import LineChart from '@/components/LineChart';
@@ -54,7 +54,8 @@ export default async function AdminHome({ searchParams }) {
   const vendors = messages.filter((m) => m.type === 'vendor');
   const newQuotes = quotes.filter((m) => (m.status || 'new') === 'new').length;
   const openMsgs = contacts.filter((m) => !m.handled).length;
-  const openVendors = vendors.filter((m) => !m.handled).length;
+  const vendorsSeen = show('vendors') ? await kvGet(`seen:vendors:${session.id}`, '') : '';
+  const openVendors = vendors.filter((m) => String(m.date || '') > String(vendorsSeen || '')).length;
 
   // آخر 30 يوم: الطلبات الواردة واللي تم بيعها
   const days = [];
