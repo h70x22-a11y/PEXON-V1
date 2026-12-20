@@ -30,7 +30,8 @@ export default async function HubPage({ cfg }) {
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: tr.home, item: `${SITE_URL}${pre || '/'}` },
-      { '@type': 'ListItem', position: 2, name: c.title, item: `${SITE_URL}${pre}${cfg.path}` },
+      ...(cfg.parent ? [{ '@type': 'ListItem', position: 2, name: cfg.parent[lang], item: `${SITE_URL}${pre}${cfg.parent.path}` }] : []),
+      { '@type': 'ListItem', position: cfg.parent ? 3 : 2, name: c.title, item: `${SITE_URL}${pre}${cfg.path}` },
     ] },
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.title, description: c.meta, url: `${SITE_URL}${pre}${cfg.path}`, inLanguage: en ? 'en' : 'ar' },
   ];
@@ -40,12 +41,18 @@ export default async function HubPage({ cfg }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <div className="page-head">
         <div className="container">
-          <div className="crumbs"><Link href={pre || '/'}>{tr.home}</Link> / {c.title}</div>
+          <div className="crumbs"><Link href={pre || '/'}>{tr.home}</Link> / {cfg.parent ? <><Link href={`${pre}${cfg.parent.path}`}>{cfg.parent[lang]}</Link> / </> : null}{c.title}</div>
           <h1>{c.h1 || c.title}</h1>
           {c.lead.map((p) => <p key={p} className="muted" style={{ maxWidth: 800, marginTop: 10, lineHeight: 1.9 }}>{p}</p>)}
           <nav style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
             {groups.map((g) => <a key={g.key} className="chip" href={`#${g.key}`}>{(en ? g.en : g.ar)[0]} ({g.items.length})</a>)}
           </nav>
+          {c.subpages?.length ? (
+            <nav style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }} aria-label={c.subpagesTitle}>
+              <b style={{ fontSize: '.92rem' }}>{c.subpagesTitle}</b>
+              {c.subpages.map(([label, h]) => <Link key={h} className="chip link" href={`${pre}${h}`}>{label}</Link>)}
+            </nav>
+          ) : null}
         </div>
       </div>
       {groups.map((g) => {

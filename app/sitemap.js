@@ -1,6 +1,7 @@
 import { getCategories, getProducts } from '@/lib/db';
 import { SITE_URL } from '@/lib/site';
 import { ARTICLES } from '@/lib/articles';
+import { AMP_SLUGS } from '@/lib/isolatorAmps';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,7 @@ export default async function sitemap() {
     ...page('/cable-supplier-riyadh', 0.8, 'monthly'),
     ...page('/sockets', 0.8, 'weekly'),
     ...page('/isolators', 0.8, 'weekly'),
+    ...AMP_SLUGS.flatMap((s) => page(`/isolators/${s}`, 0.8, 'weekly')),
     ...page('/floor-boxes', 0.8, 'weekly'),
     ...page('/conduits', 0.8, 'weekly'),
     ...page('/legrand', 0.8, 'weekly'),

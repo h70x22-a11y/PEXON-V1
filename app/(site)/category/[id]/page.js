@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CATEGORY_SEO } from '@/lib/categorySeo';
 import { notFound } from 'next/navigation';
 import { getCategories, getProducts } from '@/lib/db';
 import { ProductCard } from '@/components/Cards';
@@ -11,13 +12,14 @@ export async function generateMetadata({ params }) {
   const c = categories.find((x) => x.id === id);
   if (!c) return {};
   const n = products.filter((p) => p.categoryId === id).length;
-  const description = c.description || (lang === 'en' ? `${n} ${c.name} products available for quotation.` : `${n} منتج من ${c.name}، متوفرة لطلب عرض سعر.`);
+  const seo = CATEGORY_SEO[id]?.[lang === 'en' ? 'en' : 'ar'];
+  const description = seo?.[1] || c.description || (lang === 'en' ? `${n} ${c.name} products available for quotation.` : `${n} منتج من ${c.name}، متوفرة لطلب عرض سعر.`);
   const image = c.image || products.find((p) => p.categoryId === id && p.image)?.image;
   return {
-    title: c.name,
+    title: seo ? { absolute: seo[0] } : c.name,
     description,
     alternates: await langAlternates(`/category/${c.id}`),
-    openGraph: { title: c.name, description, url: `/category/${c.id}`, images: image ? [{ url: image, alt: c.name }] : undefined },
+    openGraph: { title: seo?.[0] || c.name, description, url: `/category/${c.id}`, images: image ? [{ url: image, alt: c.name }] : undefined },
   };
 }
 
