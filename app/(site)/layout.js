@@ -11,6 +11,7 @@ import SearchBox from '@/components/SearchBox';
 import MetaPixel from '@/components/MetaPixel';
 import ConsentLink from '@/components/ConsentLink';
 import VisitBeacon from '@/components/VisitBeacon';
+import { DEPT_EMAILS } from '@/lib/contactEmails';
 
 export default async function SiteLayout({ children }) {
   const [s, lang] = await Promise.all([getSettings(), getLang()]);
@@ -70,7 +71,12 @@ export default async function SiteLayout({ children }) {
               <h4>{tr.contactInfo}</h4>
               <ul>
                 {s.phone ? <li><a href={`tel:${s.phone}`} dir="ltr">{s.phone}</a></li> : null}
-                {s.email ? <li><a href={`mailto:${s.email}`} dir="ltr">{s.email}</a></li> : null}
+                {s.email && !DEPT_EMAILS.some((d) => d.email === s.email.trim().toLowerCase()) ? <li><a href={`mailto:${s.email}`} dir="ltr">{s.email}</a></li> : null}
+                {DEPT_EMAILS.map((d) => (
+                  <li key={d.email} className="dept-email">
+                    <span>{lang === 'en' ? d.en : d.ar}:</span> <a href={`mailto:${d.email}`} dir="ltr">{d.email}</a>
+                  </li>
+                ))}
                 {s.address ? <li>{pick(s, 'address', lang)}</li> : null}
               </ul>
             </div>

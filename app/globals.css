@@ -147,6 +147,8 @@ label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem
 .site-footer h4 { color: #fff; margin: 0 0 10px; }
 .site-footer a:hover { color: #fff; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer .dept-email { margin: 4px 0; }
+.site-footer .dept-email span { display: block; font-size: 0.82rem; opacity: 0.75; }
 .site-footer .copy { border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 30px; padding-top: 18px; font-size: 0.88rem; }
 
 /* ---------- لوحة التحكم ---------- */
