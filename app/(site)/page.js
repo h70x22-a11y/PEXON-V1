@@ -59,7 +59,7 @@ export default async function HomePage() {
     legalName: s.legalNameEn || s.legalName || undefined,
     url: SITE_URL,
     logo: `${SITE_URL}/icon.png`,
-    image: `${SITE_URL}/og.png`,
+    image: `${SITE_URL}/og-pexon.png`,
     description: pick(s, 'about', lang),
     email: s.email || undefined,
     telephone: s.phone || undefined,

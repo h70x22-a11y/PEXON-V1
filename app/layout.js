@@ -25,9 +25,9 @@ export async function generateMetadata() {
       description,
       url: SITE_URL,
       locale: lang === 'en' ? 'en_US' : 'ar_SA',
-      images: [{ url: '/og.png', width: 1200, height: 630, alt: name }],
+      images: [{ url: '/og-pexon.png', width: 1200, height: 630, alt: name }],
     },
-    twitter: { card: 'summary_large_image', title: name, description, images: ['/og.png'] },
+    twitter: { card: 'summary_large_image', title: name, description, images: ['/og-pexon.png'] },
     verification: {
       ...(s.googleVerification ? { google: s.googleVerification } : {}),
       // يقبل أكثر من كود (مفصولة بفاصلة أو مسافة)، لأن كل دومين في ميتا له كود خاص (powercore.sa و pexon.sa)
