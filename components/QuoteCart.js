@@ -150,7 +150,7 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
           <label htmlFor="q-phone">{labels.phoneOptional}</label>
           <input id="q-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={30} placeholder="05XXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); setPhoneErr(false); }} aria-invalid={phoneErr} aria-describedby="q-phone-hint" />
           <p id="q-phone-hint" className="muted" style={{ margin: '6px 0 0', fontSize: '0.88rem', ...(phoneErr ? { color: 'var(--danger)' } : {}) }}>
-            {phoneErr ? labels.phoneInvalid : <>{labels.phoneHint} <Link href="/privacy" style={{ textDecoration: 'underline' }}>{labels.privacy}</Link></>}
+            {phoneErr ? labels.phoneInvalid : <Link href="/privacy" style={{ textDecoration: 'underline' }}>{labels.privacy}</Link>}
           </p>
         </div>
         <div className="quote-actions">

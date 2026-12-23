@@ -27,7 +27,6 @@ export default async function QuotePage() {
     mailDetails: tr.mailDetails,
     mailMobile: tr.mailMobile,
     phoneOptional: tr.phoneOptional,
-    phoneHint: tr.phoneHint,
     phoneInvalid: tr.phoneInvalid,
     privacy: tr.privacyTitle,
     mailOpened: tr.mailOpened,
