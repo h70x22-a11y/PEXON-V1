@@ -814,54 +814,6 @@ async function formLimited(name, perHour) {
   return (await hitCounter(`rl:forms:${day}`, 86400)) > 400;
 }
 
-// طلب عرض سعر لعدة منتجات (من سلة الموقع)
-export async function submitQuote(input) {
-  const data = input && typeof input === 'object' ? input : {};
-  if (data.website) return { ok: true };
-  const clean = (v, max) => String(v ?? '').trim().slice(0, max);
-  const name = clean(data.name, 100);
-  const phone = clean(data.phone, 30);
-  if (data.consent !== true) return { error: 'consent' };
-  if (!name || !phone) return { error: 'missing' };
-  const products = await getProducts();
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const items = (Array.isArray(data.items) ? data.items : [])
-    .slice(0, 300)
-    .map((i) => {
-      const p = byId.get(String(i?.id || ''));
-      const qty = Math.max(1, Math.min(100000, Math.floor(Number(i?.qty) || 1)));
-      return p ? quoteItem(p, qty) : null;
-    })
-    .filter(Boolean);
-  if (!items.length) return { error: 'empty' };
-  if (await formLimited('quote', 10)) return { error: 'failed' };
-  try {
-    let number = '';
-    try {
-      number = await nextQuoteNumber();
-    } catch {}
-    await addMessageAndNotify({
-      id: randomUUID(),
-      type: 'quote',
-      number,
-      status: 'new',
-      source: 'website',
-      token: randomBytes(16).toString('base64url'),
-      name,
-      phone,
-      email: clean(data.email, 120),
-      company: clean(data.company, 120),
-      message: clean(data.notes, 2000),
-      items,
-      date: new Date().toISOString(),
-    });
-    try { await linkLeadToQuote(phone, number); } catch {}
-  } catch {
-    return { error: 'failed' };
-  }
-  return { ok: true };
-}
-
 // يدمج مفتاح الدولة مع رقم الجوال: +966 5XXXXXXXX
 function vendorPhone(formData) {
   const digits = text(formData, 'phone', 20).replace(/[^0-9]/g, '').replace(/^0+/, '');
@@ -1092,8 +1044,9 @@ export async function addDataRequestManual(formData) {
 }
 
 // طلب عرض سعر عبر الواتساب: نحفظه ونرجّع رابط مستند الطلب
-export async function createWhatsappQuote(input) {
+export async function createChannelQuote(input) {
   try {
+    const source = input?.channel === 'email' ? 'email' : 'whatsapp';
     const ip = await clientIp();
     if ((await hitCounter(`wa-quote:${ip}`, 3600)) > 20) return { error: 'limit' };
     if ((await hitCounter(`rl:forms:${new Date().toISOString().slice(0, 10)}`, 86400)) > 400) return { error: 'limit' };
@@ -1113,7 +1066,7 @@ export async function createWhatsappQuote(input) {
       number = await nextQuoteNumber();
     } catch {}
     const token = randomBytes(16).toString('base64url');
-    await addMessageAndNotify({ id: randomUUID(), type: 'quote', number, status: 'new', source: 'whatsapp', token, name: '', phone: '', items, date: new Date().toISOString() });
+    await addMessageAndNotify({ id: randomUUID(), type: 'quote', number, status: 'new', source, token, name: '', phone: '', items, date: new Date().toISOString() });
     return { ok: true, number, url: `https://pexon.sa/q/${token}` };
   } catch {
     return { error: 'failed' };
@@ -1343,20 +1296,6 @@ export async function logLeadWhatsapp(id) {
   await saveLead(lead);
   revalidatePath('/admin/leads');
   return { ok: true, count, limit: WA_DAILY_LIMIT };
-}
-
-// لما يطلب عميل محتمل عرض سعر من الموقع بنفس رقمه: ننقله لمرحلة "طلب عرض سعر"
-async function linkLeadToQuote(phoneRaw, number) {
-  const phone = normalizePhone(phoneRaw);
-  if (!phone) return;
-  const id = await leadIdByPhone(phone);
-  if (!id) return;
-  const lead = await getLead(id);
-  if (!lead) return;
-  pushAct(lead, leadActivity('system', `طلب عرض سعر من الموقع ${number || ''}`.trim(), 'الموقع'));
-  if (stageIndex(lead.stage) < stageIndex('quote') || lead.stage === 'lost') lead.stage = 'quote';
-  lead.updated = new Date().toISOString();
-  await saveLead(lead);
 }
 
 // حذف دفعة استيراد كاملة (مثلاً لو الملف فيه أغلاط)

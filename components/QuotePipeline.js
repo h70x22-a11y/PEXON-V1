@@ -99,9 +99,9 @@ export default function QuotePipeline({ quotes, statuses, labels, canWrite, loca
                       >
                         <div className="pc-top">
                           <Link href={`/admin/quotes/${q.id}`} className="pc-num"><bdi>{q.number || labels.quote}</bdi></Link>
-                          {q.source === 'whatsapp' ? <span className="pc-src">{labels.whatsapp}</span> : null}
+                          <span className="pc-src">{q.sourceLabel}</span>
                         </div>
-                        <Link href={`/admin/quotes/${q.id}`} className="pc-name">{q.name || labels.waCustomer}</Link>
+                        <Link href={`/admin/quotes/${q.id}`} className="pc-name">{q.name || q.customer}</Link>
                         {q.company ? <div className="pc-company">{q.company}</div> : null}
                         <dl className="pc-meta">
                           <div><dt>{labels.items}</dt><dd>{fmt(q.items?.length || 0)}</dd></div>

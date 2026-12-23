@@ -1,20 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
-import { FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
-import Consent from '@/components/Consent';
+import { FiMail, FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { clearCart, onCartChange, readCart, removeFromCart, setQty } from '@/lib/cart';
 import { track } from '@/lib/pixel';
 
-export default function QuoteCart({ labels, whatsapp, submitQuote, createWhatsappQuote }) {
+export default function QuoteCart({ labels, whatsapp, email, createChannelQuote }) {
   const [items, setItems] = useState(null);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', company: '', notes: '', website: '' });
-  const [status, setStatus] = useState({ type: '', text: '' });
+  const [mail, setMail] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const saved = useRef({});
   const [busy, setBusy] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [armClear, setArmClear] = useState(false);
 
   useEffect(() => {
@@ -22,39 +20,23 @@ export default function QuoteCart({ labels, whatsapp, submitQuote, createWhatsap
     return onCartChange(setItems);
   }, []);
 
-  const field = (key) => ({ value: form[key], onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })) });
-
-  function validate() {
-    if (!form.name.trim() || !form.phone.trim()) {
-      setStatus({ type: 'err', text: labels.needDetails });
-      return false;
+  // نسجل الطلب برقم في لوحة التحكم، ونرجع نصه الجاهز للإرسال. نفس السلة بنفس القناة ما تتسجل مرتين
+  async function prepare(channel) {
+    const list = items.map((i) => ({ id: i.id, qty: i.qty }));
+    const key = `${channel}:${JSON.stringify(list)}`;
+    if (!saved.current[key]) {
+      try {
+        const res = await createChannelQuote({ channel, items: list });
+        if (res?.ok) saved.current[key] = res;
+      } catch {}
     }
-    if (!consent) {
-      setStatus({ type: 'err', text: labels.consentError });
-      return false;
+    const res = saved.current[key];
+    if (res) {
+      return { number: res.number, text: [labels.waIntro, '', `${labels.waNumber} ${res.number}`.trim(), `${labels.waCount}: ${items.length}`, '', `${labels.waDoc}:`, res.url].join('\n') };
     }
-    return true;
-  }
-
-  async function sendSite(e) {
-    e.preventDefault();
-    if (!validate()) return;
-    setBusy(true);
-    setStatus({ type: '', text: '' });
-    try {
-      const res = await submitQuote({ ...form, consent, items: items.map((i) => ({ id: i.id, qty: i.qty })) });
-      if (!res?.ok) throw new Error();
-      track('Lead', { content_name: 'quote_request_site', num_items: items.length });
-      clearCart();
-      setForm({ name: '', phone: '', email: '', company: '', notes: '', website: '' });
-      setShowForm(false);
-      setConsent(false);
-      setStatus({ type: 'ok', text: labels.sent });
-    } catch {
-      setStatus({ type: 'err', text: labels.error });
-    } finally {
-      setBusy(false);
-    }
+    const lines = [labels.waIntro, ''];
+    items.forEach((i, n) => lines.push(`${n + 1}. ${i.name}${i.short ? ` (${i.short})` : ''} × ${i.qty}`));
+    return { number: '', text: lines.join('\n') };
   }
 
   async function sendWhatsapp() {
@@ -62,18 +44,7 @@ export default function QuoteCart({ labels, whatsapp, submitQuote, createWhatsap
     // نفتح النافذة فوراً (عشان المتصفح ما يمنعها) ونحدد الرابط بعد ما يتجهز الطلب
     const win = window.open('', '_blank');
     setBusy(true);
-    let text;
-    try {
-      const res = createWhatsappQuote ? await createWhatsappQuote({ items: items.map((i) => ({ id: i.id, qty: i.qty })) }) : null;
-      if (res?.ok) {
-        text = [labels.waIntro, '', `${labels.waNumber} ${res.number}`.trim(), `${labels.waCount}: ${items.length}`, '', `${labels.waDoc}:`, res.url].join('\n');
-      }
-    } catch {}
-    if (!text) {
-      const lines = [labels.waIntro, ''];
-      items.forEach((i, n) => lines.push(`${n + 1}. ${i.name}${i.short ? ` (${i.short})` : ''} × ${i.qty}`));
-      text = lines.join('\n');
-    }
+    const { text } = await prepare('whatsapp');
     track('Contact', { content_name: 'quote_request_whatsapp', num_items: items.length });
     const url = `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
     if (win && !win.closed) win.location.href = url;
@@ -81,13 +52,31 @@ export default function QuoteCart({ labels, whatsapp, submitQuote, createWhatsap
     setBusy(false);
   }
 
+  async function sendEmail() {
+    if (busy) return;
+    setBusy(true);
+    const { number, text } = await prepare('email');
+    track('Contact', { content_name: 'quote_request_email', num_items: items.length });
+    const subject = `${labels.mailSubject} ${number}`.trim();
+    const body = `${text}\n\n${labels.mailDetails}\n`;
+    setCopied(false);
+    setMail({ subject, body });
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+    setBusy(false);
+  }
+
+  async function copyMail() {
+    try {
+      await navigator.clipboard.writeText(`${mail.subject}\n\n${mail.body}`);
+      setCopied(true);
+    } catch {}
+  }
 
   if (items === null) return null;
 
   if (!items.length) {
     return (
       <div className="panel">
-        {status.text ? <div className={`flash ${status.type}`}>{status.text}</div> : null}
         <p className="muted">{labels.empty}</p>
         <Link href="/products" className="btn">{labels.browse}</Link>
       </div>
@@ -140,53 +129,26 @@ export default function QuoteCart({ labels, whatsapp, submitQuote, createWhatsap
         <Link href="/products" style={{ color: 'var(--primary)', fontWeight: 600 }}>+ {labels.addMore}</Link>
       </div>
 
-      {!showForm ? (
-        <div className="panel">
-          <h2 style={{ fontSize: '1.2rem' }}>{labels.howToSend}</h2>
-          {status.text ? <div className={`flash ${status.type}`}>{status.text}</div> : null}
-          <div className="quote-actions">
-            {whatsapp ? (
-              <button type="button" className="btn wa" onClick={sendWhatsapp}>
-                <FaWhatsapp aria-hidden="true" /> {labels.sendWhatsapp}
-              </button>
-            ) : null}
-            <button type="button" className="btn" onClick={() => { setStatus({ type: '', text: '' }); setShowForm(true); }}>
-              {labels.requestSite}
+      <div className="panel">
+        <h2 style={{ fontSize: '1.2rem' }}>{labels.howToSend}</h2>
+        <div className="quote-actions">
+          {whatsapp ? (
+            <button type="button" className="btn wa" onClick={sendWhatsapp} disabled={busy}>
+              <FaWhatsapp aria-hidden="true" /> {labels.sendWhatsapp}
             </button>
-          </div>
+          ) : null}
+          <button type="button" className="btn" onClick={sendEmail} disabled={busy}>
+            <FiMail aria-hidden="true" /> {labels.sendEmail}
+          </button>
         </div>
-      ) : (
-        <form className="panel" onSubmit={sendSite}>
-          <h2 style={{ fontSize: '1.2rem' }}>{labels.details}</h2>
-          {status.text ? <div className={`flash ${status.type}`}>{status.text}</div> : null}
-          <input className="hp" type="text" tabIndex={-1} autoComplete="off" {...field('website')} />
-          <div className="field">
-            <label htmlFor="q-name">{labels.name}</label>
-            <input id="q-name" type="text" required maxLength={100} autoFocus {...field('name')} />
+        {mail ? (
+          <div className="flash ok" role="status" style={{ margin: '14px 0 0' }}>
+            <p style={{ margin: '0 0 8px' }}>{labels.mailOpened}</p>
+            <p style={{ margin: '0 0 10px' }}>{labels.mailFallback} <bdi dir="ltr"><strong>{email}</strong></bdi></p>
+            <button type="button" className="btn small ghost" onClick={copyMail}>{copied ? labels.copied : labels.copyRequest}</button>
           </div>
-          <div className="field">
-            <label htmlFor="q-phone">{labels.phone}</label>
-            <input id="q-phone" type="tel" required maxLength={30} dir="ltr" {...field('phone')} />
-          </div>
-          <div className="field">
-            <label htmlFor="q-company">{labels.company}</label>
-            <input id="q-company" type="text" maxLength={120} {...field('company')} />
-          </div>
-          <div className="field">
-            <label htmlFor="q-email">{labels.email}</label>
-            <input id="q-email" type="email" maxLength={120} dir="ltr" {...field('email')} />
-          </div>
-          <div className="field">
-            <label htmlFor="q-notes">{labels.notes}</label>
-            <textarea id="q-notes" maxLength={2000} {...field('notes')} />
-          </div>
-          <div className="quote-actions">
-            <Consent label={labels.consent} linkText={labels.consentLink} controlled={{ checked: consent, onChange: (e) => setConsent(e.target.checked) }} />
-            <button type="submit" className="btn" disabled={busy}>{busy ? '...' : labels.sendSite}</button>
-            <button type="button" className="btn ghost" onClick={() => setShowForm(false)} disabled={busy}>{labels.back}</button>
-          </div>
-        </form>
-      )}
+        ) : null}
+      </div>
     </div>
   );
 }

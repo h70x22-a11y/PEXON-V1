@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getSettings } from '@/lib/db';
 import { getLang, t } from '@/lib/i18n';
-import { createWhatsappQuote, submitQuote } from '@/app/actions';
+import { createChannelQuote } from '@/app/actions';
 import QuoteCart from '@/components/QuoteCart';
 
 export async function generateMetadata() {
@@ -21,23 +21,15 @@ export default async function QuotePage() {
     clearConfirmShort: tr.clearConfirmShort,
     remove: tr.remove,
     qty: tr.qty,
-    details: tr.yourDetails,
-    name: tr.name,
-    phone: tr.phone,
-    company: tr.company,
-    email: tr.email,
-    notes: tr.notes,
-    sendSite: tr.sendSite,
     sendWhatsapp: tr.sendWhatsapp,
-    requestSite: tr.requestSite,
+    sendEmail: tr.sendEmail,
+    mailSubject: tr.mailSubject,
+    mailDetails: tr.mailDetails,
+    mailOpened: tr.mailOpened,
+    mailFallback: tr.mailFallback,
+    copyRequest: tr.copyRequest,
+    copied: tr.copied,
     howToSend: tr.howToSend,
-    back: tr.back,
-    consent: tr.consent,
-    consentLink: tr.consentLink,
-    consentError: tr.consentError,
-    sent: tr.quoteSent,
-    error: tr.quoteError,
-    needDetails: tr.needDetails,
     waIntro: tr.waIntro,
     waNumber: tr.waNumber,
     waCount: tr.waCount,
@@ -54,7 +46,7 @@ export default async function QuotePage() {
       </div>
       <section className="section" style={{ paddingTop: 32 }}>
         <div className="container">
-          <QuoteCart labels={labels} whatsapp={s.whatsapp} submitQuote={submitQuote} createWhatsappQuote={createWhatsappQuote} />
+          <QuoteCart labels={labels} whatsapp={s.whatsapp} email="sales@pexon.sa" createChannelQuote={createChannelQuote} />
         </div>
       </section>
     </>

@@ -5,7 +5,7 @@ import { getMessage } from '@/lib/db';
 import { deleteQuoteAction, updateQuoteStatus } from '@/app/actions';
 import Flash from '@/components/Flash';
 import ConfirmButton from '@/components/ConfirmButton';
-import { QUOTE_STATUSES, statusOf } from '@/lib/quotes';
+import { QUOTE_STATUSES, sourceOf, statusOf } from '@/lib/quotes';
 import { adminT } from '@/lib/adminLang';
 
 function formatDate(iso, locale = 'ar') {
@@ -66,7 +66,10 @@ export default async function AdminQuote({ params, searchParams }) {
       <div className="panel" style={{ marginTop: 18 }}>
         <h2>{t('بيانات العميل')}</h2>
         <ul className="vendor-info">
-          {q.source === 'whatsapp' && !q.name ? (
+          <li><span>{t('القناة')}:</span> {t(sourceOf(q.source).ar)}</li>
+          {q.source === 'email' && !q.name ? (
+            <li><span>{t('المصدر:')}</span> {t('إيميل: بيانات العميل في الرسالة اللي وصلت على sales@pexon.sa بنفس رقم الطلب.')}</li>
+          ) : q.source === 'whatsapp' && !q.name ? (
             <li><span>{t('المصدر:')}</span> {t('واتساب: بيانات العميل في محادثة الواتساب اللي وصلت فيها هذا الطلب.')}</li>
           ) : (
             <li><span>{t('الاسم:')}</span> {q.name}</li>

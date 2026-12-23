@@ -3,7 +3,7 @@ import { FiFileText, FiMessageSquare, FiTruck, FiBox, FiSearch, FiArrowLeft, FiA
 import { can, requireAdmin } from '@/lib/auth';
 import { getCategories, getMessages, getProducts, getResetRequests, getSearchStats, getNotSold, getVisitStats, kvGet } from '@/lib/db';
 import { adminT } from '@/lib/adminLang';
-import { QUOTE_STATUSES, statusOf } from '@/lib/quotes';
+import { QUOTE_STATUSES, statusOf, sourceOf } from '@/lib/quotes';
 import LineChart from '@/components/LineChart';
 
 const C_QUOTES = '#1c8fd6';
@@ -250,7 +250,7 @@ export default async function AdminHome({ searchParams }) {
                       return (
                         <tr key={q.id}>
                           <td><Link href={`/admin/quotes/${q.id}`}><bdi>{q.number || '—'}</bdi></Link></td>
-                          <td>{q.name}{q.company ? <div className="muted" style={{ fontSize: '0.82rem' }}>{q.company}</div> : null}</td>
+                          <td>{q.name || t(sourceOf(q.source).customer)}{q.company ? <div className="muted" style={{ fontSize: '0.82rem' }}>{q.company}</div> : null}</td>
                           <td>{q.items?.length || 0}</td>
                           <td><span className="status-pill" style={{ background: st.color }}>{t(st.ar)}</span></td>
                           <td><Link href={`/admin/quotes/${q.id}`} aria-label={t('عرض')} className="eye"><FiEye aria-hidden="true" /></Link></td>

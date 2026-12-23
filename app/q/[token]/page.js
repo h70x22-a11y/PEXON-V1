@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation';
 import { getMessages, getSettings } from '@/lib/db';
-import { skuOf, shortWithoutSku } from '@/lib/quotes';
+import { skuOf, shortWithoutSku, sourceOf } from '@/lib/quotes';
 import PrintButton from '@/components/PrintButton';
 import FitToWidth from '@/components/FitToWidth';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'طلب عرض سعر', robots: { index: false, follow: false } };
 
-// مستند طلب عرض السعر (يفتح من رابط الواتساب ويتحفظ PDF)
+// مستند طلب عرض السعر (يفتح من رابط الواتساب أو الإيميل ويتحفظ PDF)
 export default async function QuoteDoc({ params }) {
   const { token } = await params;
   if (!/^[\w-]{16,40}$/.test(token || '')) notFound();
@@ -31,7 +31,7 @@ export default async function QuoteDoc({ params }) {
             <div className="qdoc-meta">
               <span>رقم الطلب: <b dir="ltr">{q.number || '—'}</b></span>
               <span>التاريخ: <b>{date}</b></span>
-              <span>المصدر: <b>{q.source === 'whatsapp' ? 'واتساب' : 'الموقع'}</b></span>
+              <span>المصدر: <b>{sourceOf(q.source).ar}</b></span>
             </div>
           </div>
         </header>
