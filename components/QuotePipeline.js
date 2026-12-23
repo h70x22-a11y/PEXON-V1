@@ -103,6 +103,7 @@ export default function QuotePipeline({ quotes, statuses, labels, canWrite, loca
                         </div>
                         <Link href={`/admin/quotes/${q.id}`} className="pc-name">{q.name || q.customer}</Link>
                         {q.company ? <div className="pc-company">{q.company}</div> : null}
+                        {q.phone ? <div className="pc-company"><bdi dir="ltr">{q.phone}</bdi></div> : null}
                         <dl className="pc-meta">
                           <div><dt>{labels.items}</dt><dd>{fmt(q.items?.length || 0)}</dd></div>
                           <div><dt>{labels.qty}</dt><dd>{fmt(qtyOf(q.items))}</dd></div>

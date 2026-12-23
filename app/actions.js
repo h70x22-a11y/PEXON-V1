@@ -47,6 +47,7 @@ import {
   addMessage,
   deleteMessage,
   getMessage,
+  getMessages,
   nextQuoteNumber,
   saveMessage,
   getCategories,
@@ -1044,9 +1045,45 @@ export async function addDataRequestManual(formData) {
 }
 
 // طلب عرض سعر عبر الواتساب: نحفظه ونرجّع رابط مستند الطلب
+// رقم الجوال اختياري: نحفظه فقط لو شكله رقم صحيح
+function quotePhone(v) {
+  const p = String(v ?? '').trim().slice(0, 30);
+  const d = normalizePhone(p);
+  return /^9665\d{8}$/.test(d) ? `0${d.slice(3)}` : d ? `+${d}` : '';
+}
+
+// لما يطلب عميل محتمل عرض سعر بنفس رقمه: ننقله لمرحلة "طلب عرض سعر"
+async function linkLeadToQuote(phone, number) {
+  const id = phone ? await leadIdByPhone(normalizePhone(phone)) : '';
+  const lead = id ? await getLead(id) : null;
+  if (!lead) return;
+  pushAct(lead, leadActivity('system', `طلب عرض سعر من الموقع ${number || ''}`.trim(), 'الموقع'));
+  if (stageIndex(lead.stage) < stageIndex('quote') || lead.stage === 'lost') lead.stage = 'quote';
+  lead.updated = new Date().toISOString();
+  await saveLead(lead);
+}
+
+// العميل كتب رقمه بعد ما تسجل الطلب: نضيفه لنفس الطلب بدل ما نسجل طلب جديد
+export async function addQuotePhone(input) {
+  try {
+    const token = String(input?.token || '');
+    const phone = quotePhone(input?.phone);
+    if (!phone || !/^[\w-]{16,40}$/.test(token)) return { ok: false };
+    if ((await hitCounter(`wa-quote:${await clientIp()}`, 3600)) > 20) return { ok: false };
+    const quote = (await getMessages()).find((m) => m.type === 'quote' && m.token === token);
+    if (!quote || (quote.status || 'new') !== 'new') return { ok: false };
+    await saveMessage({ ...quote, phone });
+    try { await linkLeadToQuote(phone, quote.number); } catch {}
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function createChannelQuote(input) {
   try {
     const source = input?.channel === 'email' ? 'email' : 'whatsapp';
+    const phone = quotePhone(input?.phone);
     const ip = await clientIp();
     if ((await hitCounter(`wa-quote:${ip}`, 3600)) > 20) return { error: 'limit' };
     if ((await hitCounter(`rl:forms:${new Date().toISOString().slice(0, 10)}`, 86400)) > 400) return { error: 'limit' };
@@ -1066,8 +1103,9 @@ export async function createChannelQuote(input) {
       number = await nextQuoteNumber();
     } catch {}
     const token = randomBytes(16).toString('base64url');
-    await addMessageAndNotify({ id: randomUUID(), type: 'quote', number, status: 'new', source, token, name: '', phone: '', items, date: new Date().toISOString() });
-    return { ok: true, number, url: `https://pexon.sa/q/${token}` };
+    await addMessageAndNotify({ id: randomUUID(), type: 'quote', number, status: 'new', source, token, name: '', phone, items, date: new Date().toISOString() });
+    try { await linkLeadToQuote(phone, number); } catch {}
+    return { ok: true, number, token, url: `https://pexon.sa/q/${token}` };
   } catch {
     return { error: 'failed' };
   }

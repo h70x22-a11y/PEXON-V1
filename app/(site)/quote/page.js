@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getSettings } from '@/lib/db';
 import { getLang, t } from '@/lib/i18n';
-import { createChannelQuote } from '@/app/actions';
+import { addQuotePhone, createChannelQuote } from '@/app/actions';
 import QuoteCart from '@/components/QuoteCart';
 
 export async function generateMetadata() {
@@ -25,6 +25,11 @@ export default async function QuotePage() {
     sendEmail: tr.sendEmail,
     mailSubject: tr.mailSubject,
     mailDetails: tr.mailDetails,
+    mailMobile: tr.mailMobile,
+    phoneOptional: tr.phoneOptional,
+    phoneHint: tr.phoneHint,
+    phoneInvalid: tr.phoneInvalid,
+    privacy: tr.privacyTitle,
     mailOpened: tr.mailOpened,
     mailFallback: tr.mailFallback,
     copyRequest: tr.copyRequest,
@@ -46,7 +51,7 @@ export default async function QuotePage() {
       </div>
       <section className="section" style={{ paddingTop: 32 }}>
         <div className="container">
-          <QuoteCart labels={labels} whatsapp={s.whatsapp} email="sales@pexon.sa" createChannelQuote={createChannelQuote} />
+          <QuoteCart labels={labels} whatsapp={s.whatsapp} email="sales@pexon.sa" createChannelQuote={createChannelQuote} addQuotePhone={addQuotePhone} />
         </div>
       </section>
     </>

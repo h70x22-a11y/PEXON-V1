@@ -86,7 +86,7 @@ export default async function AdminQuotes({ searchParams }) {
         </div>
         <QuotePipeline
           key={quotes.map((q) => q.id + (q.status || '')).join(',')}
-          quotes={quotes.map((q) => ({ id: q.id, number: q.number || '', name: q.name || '', company: q.company || '', sourceLabel: t(sourceOf(q.source).ar), customer: t(sourceOf(q.source).customer), date: q.date, status: q.status || 'new', items: (q.items || []).map((it) => ({ qty: it.qty })) }))}
+          quotes={quotes.map((q) => ({ id: q.id, number: q.number || '', name: q.name || '', company: q.company || '', phone: q.phone || '', sourceLabel: t(sourceOf(q.source).ar), customer: t(sourceOf(q.source).customer), date: q.date, status: q.status || 'new', items: (q.items || []).map((it) => ({ qty: it.qty })) }))}
           statuses={QUOTE_STATUSES.map((st) => ({ key: st.key, color: st.color, label: t(st.ar) }))}
           canWrite={canW}
           locale={locale}
@@ -127,6 +127,7 @@ export default async function AdminQuotes({ searchParams }) {
                     <td>
                       <Link href={`/admin/quotes/${m.id}`}>{m.name || t(sourceOf(m.source).customer)}</Link>
                       {m.company ? <div className="muted">{m.company}</div> : null}
+                      {m.phone ? <div className="muted"><bdi dir="ltr">{m.phone}</bdi></div> : null}
                     </td>
                     <td>{t(sourceOf(m.source).ar)}</td>
                     <td>{m.items?.length || 0}</td>

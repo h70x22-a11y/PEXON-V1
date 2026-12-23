@@ -7,10 +7,12 @@ import { FiMail, FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { clearCart, onCartChange, readCart, removeFromCart, setQty } from '@/lib/cart';
 import { track } from '@/lib/pixel';
 
-export default function QuoteCart({ labels, whatsapp, email, createChannelQuote }) {
+export default function QuoteCart({ labels, whatsapp, email, createChannelQuote, addQuotePhone }) {
   const [items, setItems] = useState(null);
   const [mail, setMail] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [phoneErr, setPhoneErr] = useState(false);
   const saved = useRef({});
   const [busy, setBusy] = useState(false);
   const [armClear, setArmClear] = useState(false);
@@ -26,8 +28,13 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote 
     const key = `${channel}:${JSON.stringify(list)}`;
     if (!saved.current[key]) {
       try {
-        const res = await createChannelQuote({ channel, items: list });
-        if (res?.ok) saved.current[key] = res;
+        const res = await createChannelQuote({ channel, items: list, phone });
+        if (res?.ok) saved.current[key] = { ...res, phone };
+      } catch {}
+    } else if (phone.trim() && saved.current[key].phone !== phone) {
+      try {
+        const res = await addQuotePhone({ token: saved.current[key].token, phone });
+        if (res?.ok) saved.current[key].phone = phone;
       } catch {}
     }
     const res = saved.current[key];
@@ -39,8 +46,16 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote 
     return { number: '', text: lines.join('\n') };
   }
 
+  // الرقم اختياري، بس لو انكتب لازم يكون كامل
+  function phoneOk() {
+    const digits = phone.replace(/[^0-9]/g, '').length;
+    const ok = !phone.trim() || (digits >= 9 && digits <= 15);
+    setPhoneErr(!ok);
+    return ok;
+  }
+
   async function sendWhatsapp() {
-    if (busy) return;
+    if (busy || !phoneOk()) return;
     // نفتح النافذة فوراً (عشان المتصفح ما يمنعها) ونحدد الرابط بعد ما يتجهز الطلب
     const win = window.open('', '_blank');
     setBusy(true);
@@ -53,12 +68,12 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote 
   }
 
   async function sendEmail() {
-    if (busy) return;
+    if (busy || !phoneOk()) return;
     setBusy(true);
     const { number, text } = await prepare('email');
     track('Contact', { content_name: 'quote_request_email', num_items: items.length });
     const subject = `${labels.mailSubject} ${number}`.trim();
-    const body = `${text}\n\n${labels.mailDetails}\n`;
+    const body = `${text}\n\n${labels.mailDetails.replace(labels.mailMobile, `${labels.mailMobile} ${phone.trim()}`.trim())}\n`;
     setCopied(false);
     setMail({ subject, body });
     window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
@@ -131,6 +146,13 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote 
 
       <div className="panel">
         <h2 style={{ fontSize: '1.2rem' }}>{labels.howToSend}</h2>
+        <div className="field">
+          <label htmlFor="q-phone">{labels.phoneOptional}</label>
+          <input id="q-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={30} placeholder="05XXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); setPhoneErr(false); }} aria-invalid={phoneErr} aria-describedby="q-phone-hint" />
+          <p id="q-phone-hint" className="muted" style={{ margin: '6px 0 0', fontSize: '0.88rem', ...(phoneErr ? { color: 'var(--danger)' } : {}) }}>
+            {phoneErr ? labels.phoneInvalid : <>{labels.phoneHint} <Link href="/privacy" style={{ textDecoration: 'underline' }}>{labels.privacy}</Link></>}
+          </p>
+        </div>
         <div className="quote-actions">
           {whatsapp ? (
             <button type="button" className="btn wa" onClick={sendWhatsapp} disabled={busy}>
