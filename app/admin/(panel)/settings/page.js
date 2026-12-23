@@ -144,6 +144,11 @@ export default async function AdminSettings({ searchParams }) {
           <input type="text" name="metaPixelId" defaultValue={s.metaPixelId} maxLength={30} dir="ltr" inputMode="numeric" />
           <small>{t('يقيس زيارات الموقع والإضافة للسلة وطلبات عروض الأسعار لإعلانات فيسبوك وانستقرام. ما يشتغل إلا لما يوافق الزائر على ملفات تعريف الارتباط. اتركه فاضي لإيقافه.')}</small>
         </div>
+        <div className="field">
+          <label>{t('معرّف Snap Pixel')}</label>
+          <input type="text" name="snapPixelId" defaultValue={s.snapPixelId} maxLength={4000} dir="ltr" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+          <small>{t('يقيس الزيارات والإضافة للسلة وطلبات عروض الأسعار لإعلانات سناب شات. ما يشتغل إلا بعد موافقة الزائر. اتركه فاضي لإيقافه.')}</small>
+        </div>
 
         <h2>{t('بيانات التواصل')}</h2>
         <div className="form-grid">

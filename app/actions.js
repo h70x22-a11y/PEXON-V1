@@ -592,6 +592,8 @@ export async function saveSettingsAction(formData) {
       googleVerification: text(formData, 'googleVerification', 200).replace(/^.*content=["']?([^"'\s>]+).*$/i, '$1').replace(/[^A-Za-z0-9_\-]/g, ''),
       gaId: text(formData, 'gaId', 30).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
       metaPixelId: text(formData, 'metaPixelId', 30).replace(/\D/g, ''),
+      // يقبل المعرّف لحاله أو كود سناب كامل
+      snapPixelId: (text(formData, 'snapPixelId', 4000).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] || '').toLowerCase(),
       metaVerification: (text(formData, 'metaVerification', 300).match(/content=["']([^"']+)["']/)?.[1] || text(formData, 'metaVerification', 300)).trim(),
     });
   });

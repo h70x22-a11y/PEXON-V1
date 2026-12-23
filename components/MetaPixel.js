@@ -20,6 +20,20 @@ function loadPixel(id) {
   window.fbq('init', id);
 }
 
+function loadSnap(id) {
+  if (window.snaptr) return;
+  const q = (window.snaptr = function () {
+    if (q.handleRequest) q.handleRequest.apply(q, arguments);
+    else q.queue.push(arguments);
+  });
+  q.queue = [];
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://sc-static.net/scevent.min.js';
+  document.head.appendChild(s);
+  window.snaptr('init', id);
+}
+
 function loadGa(id) {
   if (window.gtag) return;
   const s = document.createElement('script');
@@ -33,7 +47,7 @@ function loadGa(id) {
   window.gtag('config', id, { send_page_view: false });
 }
 
-export default function MetaPixel({ pixelId, gaId, labels }) {
+export default function MetaPixel({ pixelId, snapId, gaId, labels }) {
   const pathname = usePathname();
   const [show, setShow] = useState(false);
   const [granted, setGranted] = useState(false);
@@ -55,12 +69,16 @@ export default function MetaPixel({ pixelId, gaId, labels }) {
       loadPixel(pixelId);
       window.fbq('track', 'PageView');
     }
+    if (snapId) {
+      loadSnap(snapId);
+      window.snaptr('track', 'PAGE_VIEW');
+    }
     if (gaId) {
       loadGa(gaId);
       window.gtag('event', 'page_view', { page_location: window.location.href, page_title: document.title });
     }
     first.current = false;
-  }, [granted, pixelId, gaId, pathname]);
+  }, [granted, pixelId, snapId, gaId, pathname]);
 
   function choose(v) {
     try { localStorage.setItem(CONSENT_KEY, v); } catch {}
@@ -69,7 +87,7 @@ export default function MetaPixel({ pixelId, gaId, labels }) {
     else if (granted) window.location.reload(); // سحب الموافقة: إعادة تحميل الصفحة بدون البكسل
   }
 
-  if (!show || (!pixelId && !gaId)) return null;
+  if (!show || (!pixelId && !snapId && !gaId)) return null;
   return (
     <div className="consent-bar" role="dialog" aria-live="polite" aria-label={labels.title}>
       <p>
