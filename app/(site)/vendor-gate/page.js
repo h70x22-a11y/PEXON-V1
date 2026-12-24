@@ -3,8 +3,8 @@ import Image from 'next/image';
 import { getLang, t } from '@/lib/i18n';
 import { PROCUREMENT_EMAIL, VENDOR_FORM_URL } from '@/lib/contactEmails';
 
-// مقصوصة على الأبراج بدون الشارع
-const PHOTO = 'https://images.unsplash.com/photo-1674822858255-fcc093a1ef43?rect=150,690,2420,2035&w=1400&q=80&fm=jpg';
+// صورة خاصة ببيكسون
+const PHOTO = '/vendor-gate.jpg';
 
 export async function generateMetadata() {
   const tr = t(await getLang());

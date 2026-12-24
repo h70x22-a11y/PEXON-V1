@@ -35,8 +35,6 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
-      // صورة بوابة الموردين (ترخيص Unsplash المجاني، تصوير Mohammed Alqarni)
-      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/photo-1674822858255-fcc093a1ef43' },
     ],
     formats: ['image/webp'],
     deviceSizes: [640, 1080],
