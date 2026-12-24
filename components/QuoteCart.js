@@ -10,6 +10,7 @@ import { track } from '@/lib/pixel';
 export default function QuoteCart({ labels, whatsapp, email, createChannelQuote, addQuotePhone }) {
   const [items, setItems] = useState(null);
   const [mail, setMail] = useState(null);
+  const [waUrl, setWaUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [phone, setPhone] = useState('');
   const [phoneErr, setPhoneErr] = useState(false);
@@ -19,7 +20,7 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
 
   useEffect(() => {
     setItems(readCart());
-    return onCartChange(setItems);
+    return onCartChange((list) => { setItems(list); setWaUrl(''); });
   }, []);
 
   // نسجل الطلب برقم في لوحة التحكم، ونرجع نصه الجاهز للإرسال. نفس السلة بنفس القناة ما تتسجل مرتين
@@ -28,8 +29,11 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
     const key = `${channel}:${JSON.stringify(list)}`;
     if (!saved.current[key]) {
       try {
-        const res = await createChannelQuote({ channel, items: list, phone });
-        if (res?.ok) saved.current[key] = { ...res, phone };
+        // إذا تأخر السيرفر ما نوقف العميل: نرسل قائمة المنتجات نفسها
+        const job = createChannelQuote({ channel, items: list, phone }).then((res) => {
+          if (res?.ok) saved.current[key] = { ...res, phone };
+        });
+        await Promise.race([job, new Promise((done) => setTimeout(done, 6000))]);
       } catch {}
     } else if (phone.trim() && saved.current[key].phone !== phone) {
       try {
@@ -42,7 +46,8 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
       return { number: res.number, text: [labels.waIntro, '', `${labels.waNumber} ${res.number}`.trim(), `${labels.waCount}: ${items.length}`, '', `${labels.waDoc}:`, res.url].join('\n') };
     }
     const lines = [labels.waIntro, ''];
-    items.forEach((i, n) => lines.push(`${n + 1}. ${i.name}${i.short ? ` (${i.short})` : ''} × ${i.qty}`));
+    items.slice(0, 40).forEach((i, n) => lines.push(`${n + 1}. ${i.name}${i.short ? ` (${i.short})` : ''} × ${i.qty}`));
+    if (items.length > 40) lines.push(`... (${labels.waCount}: ${items.length})`);
     return { number: '', text: lines.join('\n') };
   }
 
@@ -56,15 +61,21 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
 
   async function sendWhatsapp() {
     if (busy || !phoneOk()) return;
-    // نفتح النافذة فوراً (عشان المتصفح ما يمنعها) ونحدد الرابط بعد ما يتجهز الطلب
-    const win = window.open('', '_blank');
+    // على الجوال نحوّل نفس الصفحة: النافذة الفاضية توقف الصفحة الأصلية وتعلّق بيضاء.
+    // على الكمبيوتر نفتح نافذة جديدة فوراً عشان المتصفح ما يمنعها
+    const mobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const win = mobile ? null : window.open('', '_blank');
     setBusy(true);
-    const { text } = await prepare('whatsapp');
-    track('Contact', { content_name: 'quote_request_whatsapp', num_items: items.length });
-    const url = `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
-    if (win && !win.closed) win.location.href = url;
-    else window.location.href = url;
-    setBusy(false);
+    try {
+      const { text } = await prepare('whatsapp');
+      try { track('Contact', { content_name: 'quote_request_whatsapp', num_items: items.length }); } catch {}
+      const url = `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
+      setWaUrl(url);
+      if (win && !win.closed) win.location.href = url;
+      else window.location.href = url;
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function sendEmail() {
@@ -163,6 +174,12 @@ export default function QuoteCart({ labels, whatsapp, email, createChannelQuote,
             <FiMail aria-hidden="true" /> {labels.sendEmail}
           </button>
         </div>
+        {waUrl ? (
+          <div className="flash ok" role="status" style={{ margin: '14px 0 0' }}>
+            <p style={{ margin: '0 0 10px' }}>{labels.waReady}</p>
+            <a href={waUrl} className="btn small wa"><FaWhatsapp aria-hidden="true" /> {labels.waOpen}</a>
+          </div>
+        ) : null}
         {mail ? (
           <div className="flash ok" role="status" style={{ margin: '14px 0 0' }}>
             <p style={{ margin: '0 0 8px' }}>{labels.mailOpened}</p>

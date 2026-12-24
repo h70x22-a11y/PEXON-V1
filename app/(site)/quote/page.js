@@ -38,6 +38,8 @@ export default async function QuotePage() {
     waNumber: tr.waNumber,
     waCount: tr.waCount,
     waDoc: tr.waDoc,
+    waReady: tr.waReady,
+    waOpen: tr.waOpen,
   };
   return (
     <>
