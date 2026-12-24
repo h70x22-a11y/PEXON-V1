@@ -827,7 +827,7 @@ function vendorPhone(formData) {
 
 // نموذج تسجيل الموردين
 export async function submitVendor(formData) {
-  if (formData.get('website_hp')) redirect('/vendor-registration?ok=1');
+  if (formData.get('website_hp')) redirect('/vendor-gate?ok=1');
   const company = text(formData, 'company', 150);
   const firstName = text(formData, 'firstName', 60);
   const lastName = text(formData, 'lastName', 60);
@@ -857,7 +857,7 @@ export async function submitVendor(formData) {
       ok = false;
     }
   }
-  redirect(ok ? '/vendor-registration?ok=1' : '/vendor-registration?error=1');
+  redirect(ok ? '/vendor-gate?ok=1' : '/vendor-gate?error=1');
 }
 
 // نموذج "تواصل معنا" العام

@@ -1119,3 +1119,22 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .consent-actions { flex-direction: column; align-items: stretch; gap: 6px; }
 .consent-actions .btn { width: 100%; justify-content: center; padding: 10px 22px; }
 .consent-no { align-self: center; font-size: 0.82rem; padding: 4px 8px; }
+
+/* ---------- بوابة الموردين ---------- */
+.vgate { display: grid; grid-template-columns: 1fr 1fr; min-height: 560px; background: #37b6ff; color: #14181f; }
+.vgate-photo { position: relative; min-height: 280px; background: #2a8fca; }
+.vgate-photo img { object-fit: cover; }
+.vgate-body { align-self: center; padding: 56px clamp(24px, 6vw, 96px); max-width: 680px; }
+.vgate-crumbs { font-size: 0.92rem; margin-bottom: 18px; }
+.vgate-crumbs a, .vgate-mail a { text-decoration: underline; text-underline-offset: 4px; }
+.vgate h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); }
+.vgate p { font-size: 1.12rem; margin-bottom: 28px; }
+.vgate-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 190px; min-height: 56px; padding: 0 32px; border-radius: 999px; background: #14181f; color: #fff; font-weight: 700; font-size: 1.08rem; transition: background 0.15s; }
+.vgate-btn:hover { background: #2b323d; }
+.vgate-btn:focus-visible, .vgate a:focus-visible { outline: 3px solid #14181f; outline-offset: 3px; }
+.vgate-mail { margin-top: 26px; }
+.vgate-mail a { font-weight: 600; }
+@media (max-width: 800px) {
+  .vgate { grid-template-columns: 1fr; min-height: 0; }
+  .vgate-body { align-self: start; padding: 32px 24px 44px; }
+}

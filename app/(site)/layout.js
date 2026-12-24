@@ -61,7 +61,7 @@ export default async function SiteLayout({ children }) {
                     </a>
                   </li>
                 ) : null}
-                <li><Link href="/vendor-registration">{tr.vendorTitle}</Link></li>
+                <li><Link href="/vendor-gate">{tr.vendorTitle}</Link></li>
                 <li><Link href="/return-policy">{tr.returnTitle}</Link></li>
                 <li><Link href="/privacy">{tr.privacyTitle}</Link></li>
                 {s.metaPixelId || s.snapPixelId || s.gaId ? <li><ConsentLink label={tr.cookieSettings} /></li> : null}

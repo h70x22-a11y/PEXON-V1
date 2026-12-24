@@ -12,6 +12,13 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
+  // الرابط القديم لصفحة الموردين
+  async redirects() {
+    return [
+      { source: '/vendor-registration', destination: '/vendor-gate', permanent: true },
+      { source: '/en/vendor-registration', destination: '/en/vendor-gate', permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
@@ -26,7 +33,11 @@ const nextConfig = {
   },
   // ضغط صور المنتجات وتصغيرها تلقائياً (WebP) مع تخزينها مؤقتاً لمدة شهر
   images: {
-    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
+    remotePatterns: [
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
+      // صورة بوابة الموردين (ترخيص Unsplash المجاني، تصوير Mohammed Alqarni)
+      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/photo-1674822858255-fcc093a1ef43' },
+    ],
     formats: ['image/webp'],
     deviceSizes: [640, 1080],
     imageSizes: [96, 256, 384],

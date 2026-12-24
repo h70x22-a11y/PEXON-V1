@@ -34,7 +34,7 @@ export default async function sitemap() {
     ...ARTICLES.flatMap((a) => page(`/blog/${a.slug}`, 0.6, 'monthly')),
     ...page('/quote', 0.5, 'monthly'),
     ...page('/contact', 0.5, 'monthly'),
-    ...page('/vendor-registration', 0.4, 'monthly'),
+    ...page('/vendor-gate', 0.4, 'monthly'),
     ...page('/return-policy', 0.2, 'yearly'),
     ...page('/privacy', 0.2, 'yearly'),
   ];

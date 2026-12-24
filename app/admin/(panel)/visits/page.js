@@ -45,7 +45,8 @@ const STATIC_PAGES = {
   '/quote': 'سلة عرض السعر',
   '/privacy': 'سياسة الخصوصية',
   '/return-policy': 'سياسة الاسترجاع',
-  '/vendor-registration': 'تسجيل الموردين',
+  '/vendor-gate': 'بوابة الموردين',
+  '/vendor-registration': 'تسجيل الموردين (الرابط القديم)',
   '/data-request': 'طلب يخص البيانات',
 };
 
