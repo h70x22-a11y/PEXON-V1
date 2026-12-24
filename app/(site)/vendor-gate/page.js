@@ -4,7 +4,7 @@ import { getLang, t } from '@/lib/i18n';
 import { PROCUREMENT_EMAIL, VENDOR_FORM_URL } from '@/lib/contactEmails';
 
 // صورة خاصة ببيكسون
-const PHOTO = '/vendor-gate.jpg';
+const PHOTO = '/vendor-gate-full.jpg';
 
 export async function generateMetadata() {
   const tr = t(await getLang());
@@ -19,7 +19,7 @@ export default async function VendorPage() {
   return (
     <section className="vgate">
       <div className="vgate-photo">
-        <Image src={PHOTO} alt={v.photoAlt} fill priority sizes="(max-width: 800px) 100vw, 50vw" />
+        <Image src={PHOTO} alt={v.photoAlt} width={1320} height={2346} priority quality={90} sizes="(max-width: 800px) 100vw, 420px" />
       </div>
       <div className="vgate-body">
         <div className="vgate-crumbs"><Link href="/">{tr.home}</Link> / {tr.vendorTitle}</div>

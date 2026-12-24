@@ -1121,10 +1121,10 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .consent-no { align-self: center; font-size: 0.82rem; padding: 4px 8px; }
 
 /* ---------- بوابة الموردين ---------- */
-.vgate { display: grid; grid-template-columns: 1fr 1fr; min-height: 560px; background: #37b6ff; color: #14181f; }
-.vgate-photo { position: relative; min-height: 280px; background: #2a8fca; }
-.vgate-photo img { object-fit: cover; }
-.vgate-body { align-self: center; padding: 56px clamp(24px, 6vw, 96px); max-width: 680px; }
+.vgate { display: grid; grid-template-columns: clamp(300px, 28vw, 420px) 1fr; background: #37b6ff; color: #14181f; }
+/* الصورة كاملة بمقاسها بدون قص */
+.vgate-photo img { width: 100%; height: auto; }
+.vgate-body { align-self: center; padding: 56px clamp(24px, 6vw, 96px); max-width: 760px; }
 .vgate-crumbs { font-size: 0.92rem; margin-bottom: 18px; }
 .vgate-crumbs a, .vgate-mail a { text-decoration: underline; text-underline-offset: 4px; }
 .vgate h1 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); }
@@ -1135,6 +1135,7 @@ html[data-theme='dark'] .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3:
 .vgate-mail { margin-top: 26px; }
 .vgate-mail a { font-weight: 600; }
 @media (max-width: 800px) {
-  .vgate { grid-template-columns: 1fr; min-height: 0; }
+  .vgate { grid-template-columns: 1fr; }
+  .vgate-photo { order: 2; }
   .vgate-body { align-self: start; padding: 32px 24px 44px; }
 }
